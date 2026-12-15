@@ -2,14 +2,9 @@ import { useState, useEffect, lazy, Suspense } from 'react';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { useApp } from './contexts/AppContext';
 import { LoginPage } from './components/login-page';
-import { ThemeToggle } from './components/ThemeToggle';
-import { ChatInteractiveSpheres } from './components/ChatInteractiveSpheres';
+import { AppHeader } from './components/AppHeader';
 import { UserProfileModal } from './components/UserProfileModal';
-import { 
-  ShieldCheck, LogOut, Plus, MessageSquare, 
-  Search, Trash2, Loader2,
-  BellRing, UserCheck, X, History, ChevronRight
-} from 'lucide-react';
+import { MessageSquare, Search, Trash2, Loader2, UserCheck, X, ChevronRight } from 'lucide-react';
 
 const ChatBox = lazy(() => import('./components/chat-box').then(m => ({ default: m.ChatBox })));
 const AdminPanel = lazy(() => import('./components/admin-panel').then(m => ({ default: m.AdminPanel })));
@@ -71,107 +66,19 @@ function AppContent() {
     });
 
   return (
-    <div className="h-[100dvh] min-h-[100dvh] w-screen flex flex-col bg-[#fcfcfd] dark:bg-[#070410] text-slate-900 dark:text-slate-100 font-sans overflow-hidden antialiased relative">
+    <div className="h-[100dvh] min-h-[100dvh] w-screen flex flex-col bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans overflow-hidden antialiased relative">
       
-      {/* 🌟 Clean Minimalist Top Header Bar (Matching reference design) */}
-      <header className="h-16 border-b border-slate-200/80 dark:border-purple-950/40 bg-white/90 dark:bg-[#0c081c]/90 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between flex-shrink-0 z-30 shadow-2xs">
-        
-        {/* Left Action Pills (+ Nova, Histórico, Admin) */}
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-          <button
-            onClick={handleGoHome}
-            className="flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 bg-white dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold transition-all shadow-2xs cursor-pointer active:scale-95"
-            title="Iniciar Nova Consulta Limpa"
-            aria-label="Nova consulta"
-          >
-            <Plus className="w-3.5 h-3.5 text-[#5c24ff] dark:text-[#a78bfa]" />
-            <span className="hidden sm:inline">Nova</span>
-          </button>
-
-          <button
-            onClick={() => setIsHistoryDrawerOpen(!isHistoryDrawerOpen)}
-            className={`flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all border shadow-2xs cursor-pointer active:scale-95 ${
-              isHistoryDrawerOpen
-                ? 'bg-purple-50 dark:bg-purple-950/60 text-[#5c24ff] dark:text-purple-300 border-[#5c24ff]/40'
-                : 'bg-white dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
-            }`}
-            title="Ver Histórico de Conversas (Ctrl+K)"
-            aria-label="Histórico de conversas"
-          >
-            <History className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-            <span className="hidden md:inline">Histórico</span>
-          </button>
-
-          {/* Admin Mode Toggle */}
-          {currentUser.role === 'admin' && (
-            <button
-              onClick={() => setIsAdminMode(!isAdminMode)}
-              className={`relative flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all border shadow-2xs cursor-pointer active:scale-95 ${
-                isAdminMode 
-                  ? 'bg-orange-500 text-white border-orange-600 shadow-orange-500/20' 
-                  : 'bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-100 dark:hover:bg-orange-900/50 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800/60'
-              }`}
-              title="Painel Administrativo & Gestão de Usuários"
-              aria-label="Painel administrativo"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Admin</span>
-              {pendingUsers.length > 0 && (
-                <span className="px-1.5 py-0.2 bg-rose-600 text-white text-[11px] font-extrabold rounded-full animate-pulse shadow-xs">
-                  {pendingUsers.length}
-                </span>
-              )}
-            </button>
-          )}
-        </div>
-
-        {/* Center Brand Identity: Syngular & SynCop */}
-        <div 
-          onClick={handleGoHome}
-          className="flex flex-col items-center justify-center cursor-pointer group px-2 py-0.5 min-w-0"
-          title="Ir para a Tela Inicial do SynCop"
-        >
-          <span className="text-lg sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white leading-none group-hover:text-[#5c24ff] dark:group-hover:text-[#a78bfa] transition-colors">
-            SYNGULAR
-          </span>
-          <div className="hidden sm:flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold uppercase tracking-widest text-slate-500 dark:text-purple-300 mt-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>COPILOTO DE VENDAS &bull; SYNCOP</span>
-          </div>
-        </div>
-
-        {/* Right Controls: Theme, User Pill, Logout */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          
-          {/* Theme Switcher */}
-          <ThemeToggle />
-
-          {/* User Account Pill */}
-          <button
-            onClick={() => setIsProfileModalOpen(true)}
-            className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 bg-slate-50 dark:bg-slate-800/80 hover:bg-purple-50 dark:hover:bg-purple-950/40 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-medium transition-colors cursor-pointer max-w-[190px]"
-            title="Meu Perfil & Alterar Senha"
-            aria-label="Meu perfil"
-          >
-            <div className="w-4 h-4 rounded-full bg-[#ede8ff] dark:bg-purple-900/60 text-[#5c24ff] dark:text-purple-300 flex items-center justify-center font-bold text-[11px] shrink-0">
-              {currentUser.name.charAt(0).toUpperCase()}
-            </div>
-            <span className="hidden sm:inline truncate text-[11px] font-mono">{currentUser.email.split('@')[0]}</span>
-          </button>
-
-          {/* Logout Button */}
-          <button
-            onClick={() => { logout(); setIsAdminMode(false); }}
-            className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 bg-white dark:bg-slate-800/80 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer shadow-2xs active:scale-95"
-            title="Sair da Conta (Logout)"
-            aria-label="Sair da conta"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Sair</span>
-          </button>
-
-        </div>
-      </header>
+      <AppHeader
+        currentUser={currentUser}
+        pendingCount={pendingUsers.length}
+        isAdminMode={isAdminMode}
+        isHistoryOpen={isHistoryDrawerOpen}
+        onGoHome={handleGoHome}
+        onToggleHistory={() => setIsHistoryDrawerOpen(!isHistoryDrawerOpen)}
+        onToggleAdmin={() => setIsAdminMode(!isAdminMode)}
+        onOpenProfile={() => setIsProfileModalOpen(true)}
+        onLogout={() => { logout(); setIsAdminMode(false); }}
+      />
 
       {/* 🚀 Slide-Over Drawer for History (Clean & Out of the way) */}
       {isHistoryDrawerOpen && (
@@ -183,13 +90,12 @@ function AppContent() {
           />
 
           {/* Drawer Panel */}
-          <div className="relative ml-0 sm:ml-auto w-full max-w-sm bg-white dark:bg-[#0f0920] h-full shadow-2xl border-r sm:border-r-0 sm:border-l border-slate-200 dark:border-purple-950/60 flex flex-col z-50 animate-in slide-in-from-left sm:slide-in-from-right duration-200">
+          <div className="relative ml-0 sm:ml-auto w-full max-w-sm bg-white dark:bg-zinc-950 h-full shadow-2xl border-r sm:border-r-0 sm:border-l border-slate-200 dark:border-zinc-800 flex flex-col z-50 animate-in slide-in-from-left sm:slide-in-from-right duration-200">
             
             {/* Drawer Header */}
-            <div className="p-4 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between bg-slate-50/70 dark:bg-[#15102a]">
+            <div className="p-4 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between bg-slate-50/70 dark:bg-zinc-900">
               <div className="flex items-center gap-2">
-                <History className="w-4 h-4 text-[#5c24ff] dark:text-[#a78bfa]" />
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                   Histórico de Atendimentos
                 </h3>
               </div>
@@ -204,7 +110,7 @@ function AppContent() {
             </div>
 
             {/* Search Input */}
-            <div className="p-3 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/40 dark:bg-[#120c24]">
+            <div className="p-3 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/40 dark:bg-zinc-900">
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
                 <input
@@ -213,7 +119,7 @@ function AppContent() {
                   placeholder="Buscar no histórico..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 focus:border-[#5c24ff] rounded-lg text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-500 focus:outline-hidden transition-colors"
+                  className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 focus:border-[#5c24ff] rounded-lg text-base sm:text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-500 focus:outline-hidden transition-colors"
                 />
               </div>
             </div>
@@ -235,8 +141,8 @@ function AppContent() {
                       key={session.id}
                       className={`w-full text-left p-3 rounded-xl border transition-all group flex items-start justify-between gap-2 ${
                         isActive 
-                          ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-200 dark:border-purple-800 text-slate-900 dark:text-white' 
-                          : 'bg-white dark:bg-[#15102a] border-slate-200/80 dark:border-slate-800 hover:border-[#5c24ff]/50 text-slate-700 dark:text-slate-300 shadow-2xs'
+                          ? 'bg-slate-100 dark:bg-zinc-800 border-slate-300 dark:border-zinc-700 text-slate-900 dark:text-white' 
+                          : 'bg-white dark:bg-zinc-900 border-slate-200/80 dark:border-slate-800 hover:border-[#5c24ff]/50 text-slate-700 dark:text-slate-300 shadow-2xs'
                       }`}
                     >
                       <div 
@@ -285,7 +191,7 @@ function AppContent() {
 
             {/* Drawer Footer with Clear History Option */}
             {filteredSessions.length > 0 && (
-              <div className="p-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-[#15102a] flex items-center justify-between">
+              <div className="p-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-zinc-900 flex items-center justify-between">
                 <span className="text-[11px] text-slate-500 font-medium">
                   {filteredSessions.length} atendimento(s)
                 </span>
@@ -308,20 +214,14 @@ function AppContent() {
       )}
 
       {/* Main Viewport Shell */}
-      <main className="flex-1 overflow-hidden relative flex flex-col bg-[#fcfcfd] dark:bg-[#070410]">
+      <main className="flex-1 min-h-0 overflow-hidden relative flex flex-col">
         
-        {/* Interactive Floating Spheres across both Light and Dark modes */}
-        <ChatInteractiveSpheres />
-
         {/* Floating Card for Pending Access Requests (Admin Only) */}
         {currentUser.role === 'admin' && pendingUsers.length > 0 && isPendingCardVisible && !isAdminMode && (
-          <div className="absolute top-4 right-4 z-40 max-w-sm w-[calc(100vw-2rem)] bg-white dark:bg-[#140f28] border-2 border-[#5c24ff]/40 shadow-2xl rounded-2xl p-3.5 animate-in slide-in-from-top-4 duration-200 backdrop-blur-md">
+          <div className="absolute top-4 right-4 z-40 max-w-sm w-[calc(100vw-2rem)] bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-lg rounded-xl p-3.5">
             <div className="flex items-start justify-between gap-2.5">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-900/60 text-[#5c24ff] dark:text-purple-300 flex items-center justify-center shrink-0">
-                  <BellRing className="w-4 h-4 animate-bounce" />
-                </div>
-                <div className="min-w-0">
+                                <div className="min-w-0">
                   <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                     <span>Nova Solicitação de Acesso</span>
                     <span className="px-1.5 py-0.2 bg-rose-500 text-white text-[11px] font-extrabold rounded-full">
@@ -343,7 +243,7 @@ function AppContent() {
               </button>
             </div>
 
-            <div className="mt-2.5 flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-purple-950/60">
+            <div className="mt-2.5 flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800">
               <button
                 onClick={() => {
                   updateUserStatus(pendingUsers[0].email, 'approved');
@@ -365,8 +265,8 @@ function AppContent() {
 
         <Suspense fallback={
           <div className="flex-1 flex flex-col items-center justify-center gap-3 text-slate-500">
-            <Loader2 className="w-7 h-7 animate-spin text-[#7c3aed]" />
-            <span className="text-xs font-bold text-slate-500">Carregando ambiente seguro...</span>
+            <Loader2 className="w-7 h-7 animate-spin text-slate-400" />
+            <span className="text-sm text-slate-500 dark:text-zinc-400">Carregando...</span>
           </div>
         }>
           {isAdminMode && currentUser.role === 'admin' ? (
@@ -374,7 +274,7 @@ function AppContent() {
               <AdminPanel onBack={() => setIsAdminMode(false)} />
             </div>
           ) : (
-            <div className="flex-1 overflow-hidden flex flex-col max-w-4xl w-full mx-auto p-2 sm:p-4 relative z-10">
+            <div className="flex-1 min-h-0 flex flex-col">
               <ChatBox 
                 key={activeSessionId || `home-${chatResetKey}`}
                 activeSessionId={activeSessionId}

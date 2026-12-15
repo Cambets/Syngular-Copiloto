@@ -1,11 +1,13 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { AlertCircle, Mic, MicOff, PhoneOff, Play, Settings2, VolumeX } from 'lucide-react';
+import { AlertCircle, Mic, MicOff, PhoneOff, Settings2, VolumeX } from 'lucide-react';
 import type { Product, CustomRule } from '../contexts/AppContext';
 import { BrandMark, BrandTile } from './chat/BrandMark';
 import { iconButton } from './chat/styles';
-import { inputClass, labelClass, secondaryButton } from './ui/fields';
+import { labelClass } from './ui/fields';
 import { useVoiceCall } from './voice/useVoiceCall';
+import { VoicePicker } from './voice/VoicePicker';
+import { BROWSER_VOICE } from './voice/neuralVoice';
 import type { CallState, VoiceConversationTurn } from './voice/types';
 
 export type { VoiceConversationTurn } from './voice/types';
@@ -30,18 +32,6 @@ const RATES = [0.9, 1.05, 1.25, 1.4];
 
 const formatTimer = (seconds: number) =>
   `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
-
-/** Nome legível da voz do sistema, sem prefixos de fabricante. */
-const formatVoiceName = (voice: SpeechSynthesisVoice) => {
-  const lower = voice.name.toLowerCase();
-  const label = voice.name
-    .replace(/microsoft|google|portuguese|\(brazil\)|brasil/gi, '')
-    .replace(/\s+/g, ' ')
-    .replace(/^[\s\-–]+|[\s\-–]+$/g, '');
-  if (lower.includes('natural') || lower.includes('online')) return `${label || 'Natural'} (natural)`;
-  if (lower.includes('google')) return `${label || 'Google'} (Google)`;
-  return label || voice.name;
-};
 
 /** Círculo central com o emblema; o anel e a animação mostram o estado da chamada. */
 const CallOrb: React.FC<{ state: CallState; onInterrupt: () => void }> = ({ state, onInterrupt }) => {
@@ -140,7 +130,7 @@ export const DirectVoiceModal: React.FC<DirectVoiceModalProps> = (props) => {
                 Conversa por voz
               </h2>
               <p className="text-sm tabular-nums text-slate-500 dark:text-zinc-400">
-                {formatTimer(callDuration)} · {customVoiceName ? `Voz: ${customVoiceName}` : 'Voz do sistema'}
+                {formatTimer(callDuration)} · {customVoiceName ? `Voz: ${customVoiceName}` : call.voiceChoice === BROWSER_VOICE ? 'Voz do aparelho' : `Voz: ${call.voiceChoice}`}
               </p>
             </div>
           </div>
@@ -158,45 +148,17 @@ export const DirectVoiceModal: React.FC<DirectVoiceModalProps> = (props) => {
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
           {showSettings && (
             <section className="space-y-4 rounded-xl border border-slate-200 p-4 dark:border-zinc-800" aria-label="Ajustes de voz">
-              <div>
-                <label htmlFor="voice-select" className={labelClass}>
-                  Voz do Copiloto
-                </label>
-                <div className="mt-1.5 flex gap-2">
-                  <select
-                    id="voice-select"
-                    value={selectedVoiceUri}
-                    onChange={(e) => {
-                      setSelectedVoiceUri(e.target.value);
-                      const v = availableVoices.find((item) => item.voiceURI === e.target.value);
-                      if (v) handleTestVoice(v);
-                    }}
-                    className={inputClass}
-                  >
-                    {availableVoices.length === 0 ? (
-                      <option value="">Carregando vozes…</option>
-                    ) : (
-                      availableVoices.map((v) => (
-                        <option key={v.voiceURI} value={v.voiceURI}>
-                          {formatVoiceName(v)}
-                        </option>
-                      ))
-                    )}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => handleTestVoice()}
-                    disabled={testingVoice}
-                    className={`${secondaryButton} shrink-0 gap-1.5 border border-slate-300 disabled:opacity-50 dark:border-zinc-700`}
-                  >
-                    <Play className="h-4 w-4" aria-hidden="true" />
-                    Testar
-                  </button>
-                </div>
-                {customVoiceName && (
-                  <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">A voz gravada tem prioridade; esta é usada se ela falhar.</p>
-                )}
-              </div>
+              <VoicePicker
+                voiceChoice={call.voiceChoice}
+                onChoose={call.chooseVoice}
+                onTestNeural={call.handleTestNeural}
+                availableVoices={availableVoices}
+                selectedVoiceUri={selectedVoiceUri}
+                onSelectDeviceVoice={setSelectedVoiceUri}
+                onTestDeviceVoice={handleTestVoice}
+                testingVoice={testingVoice}
+                hasCustomVoice={Boolean(customVoiceName)}
+              />
 
               <div>
                 <p className={labelClass} id="voice-rate-label">

@@ -1,7 +1,8 @@
 import { logger } from '../../lib/logger';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { Product, CustomRule } from '../../contexts/AppContext';
-import { queryGeminiVoiceTurn, synthesizeGeminiVoice } from '../../lib/assistantBrain';
+import { queryGeminiVoiceTurn } from '../../lib/assistantBrain';
+import { GREETING } from './neuralVoice';
 import { playConnectChime, type CallState, type InteractionMode, type VoiceConversationTurn } from './types';
 import { useVoices } from './useVoices';
 import { useSpeechOutput } from './useSpeechOutput';
@@ -39,7 +40,7 @@ export function useVoiceCall({ isOpen, onClose, knowledgeBase, customRules, gemi
   const voices = useVoices(isOpen);
   const callDuration = useCallTimer(isOpen);
   const speech = useSpeechOutput({ speechRate, geminiApiKey, selectedVoiceRef: voices.selectedVoiceRef, recognitionRef, setCallState });
-  const { stopSpeaking, fallbackBrowserSpeak, speakText, isSpeakingRef, keepAliveTimerRef, speechCooldownTimerRef, activeAudioRef } = speech;
+  const { stopSpeaking, speakText, isSpeakingRef, keepAliveTimerRef, speechCooldownTimerRef } = speech;
 
   turnsRef.current = turns;
   isMutedRef.current = isMuted;
@@ -209,11 +210,9 @@ export function useVoiceCall({ isOpen, onClose, knowledgeBase, customRules, gemi
 
     // Saudação inicial instantânea e responsiva (Zero Delay)
     playConnectChime();
-    const initialGreeting = 'Fala parceiro! SynCop na linha. Pode mandar.';
+    const initialGreeting = GREETING;
     setAssistantReply(initialGreeting);
 
-    const customVoiceId = typeof window !== 'undefined' ? localStorage.getItem('syncop_custom_voice_id') : null;
-    const cachedGreeting = typeof window !== 'undefined' ? localStorage.getItem('syncop_cached_greeting_wav') : null;
 
     const startListening = () => {
       if (isOpenRef.current && modeRef.current === 'hands-free' && !isMutedRef.current) {
@@ -224,42 +223,8 @@ export function useVoiceCall({ isOpen, onClose, knowledgeBase, customRules, gemi
       }
     };
 
-    if (customVoiceId && cachedGreeting) {
-      // 🚀 ROTA ZERO-DELAY: Áudio da sua voz já pré-gravado no cache do dispositivo
-      setCallState('speaking');
-      isSpeakingRef.current = true;
-      try {
-        const audio = new Audio('data:audio/wav;base64,' + cachedGreeting);
-        activeAudioRef.current = audio;
-        audio.onended = () => {
-          activeAudioRef.current = null;
-          isSpeakingRef.current = false;
-          startListening();
-        };
-        audio.onerror = () => {
-          activeAudioRef.current = null;
-          isSpeakingRef.current = false;
-          fallbackBrowserSpeak(initialGreeting, startListening);
-        };
-        audio.play().catch(() => startListening());
-      } catch {
-        startListening();
-      }
-    } else if (customVoiceId) {
-      // Primeira chamada: fala imediatamente com voz local e sintetiza em background para a próxima
-      setCallState('speaking');
-      isSpeakingRef.current = true;
-      fallbackBrowserSpeak(initialGreeting, startListening);
-
-      synthesizeGeminiVoice(initialGreeting, customVoiceId, geminiApiKey).then(b64 => {
-        if (b64 && typeof window !== 'undefined') {
-          try { localStorage.setItem('syncop_cached_greeting_wav', b64); } catch {}
-        }
-      }).catch(() => {});
-    } else {
-      // Sem voz clonada: fala imediata com sintetizador do navegador
-      speakText(initialGreeting, startListening);
-    }
+    // A saudação fica guardada no aparelho por voz; na primeira vez é gerada (alguns segundos).
+    speakText(initialGreeting, startListening);
 
     return () => {
       clearTimeout(silenceTimerRef.current);
@@ -333,6 +298,9 @@ export function useVoiceCall({ isOpen, onClose, knowledgeBase, customRules, gemi
     customVoiceName: voices.customVoiceName,
     testingVoice: speech.testingVoice,
     handleTestVoice: speech.handleTestVoice,
+    voiceChoice: speech.voiceChoice,
+    chooseVoice: speech.chooseVoice,
+    handleTestNeural: speech.handleTestNeural,
     stopSpeaking,
     handlePushToTalkStart,
     handlePushToTalkEnd,

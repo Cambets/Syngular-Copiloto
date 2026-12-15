@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { replicateVoiceDirect, synthesizeGeminiVoice } from '../../lib/assistantBrain';
 import { logger } from '../../lib/logger';
 import { convertBlobToWav24k } from './wav';
+import { GREETING, synthesizeForKey } from './neuralVoice';
 
 interface VoiceStudioOptions {
   isOpen: boolean;
@@ -155,14 +156,8 @@ export function useVoiceStudio({ isOpen, currentUser, geminiApiKey }: VoiceStudi
       if (result.success && result.voiceId) {
         localStorage.setItem('syncop_custom_voice_id', result.voiceId);
         localStorage.setItem('syncop_custom_voice_name', displayName);
-        try { localStorage.removeItem('syncop_cached_greeting_wav'); } catch {}
-        
-        // Pré-aquece a saudação de abertura em background para carregamento instantâneo
-        synthesizeGeminiVoice('Fala parceiro! SynCop na linha. Pode mandar.', result.voiceId, geminiApiKey).then(b64 => {
-          if (b64 && typeof window !== 'undefined') {
-            try { localStorage.setItem('syncop_cached_greeting_wav', b64); } catch {}
-          }
-        }).catch(() => {});
+        // Pré-gera a saudação com a voz nova (fica guardada no aparelho, marcada com esta voz)
+        synthesizeForKey(GREETING, `custom:${result.voiceId}`, geminiApiKey).catch(() => {});
 
         setSavedVoiceId(result.voiceId);
         setFeedback({

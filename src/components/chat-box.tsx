@@ -62,6 +62,17 @@ function renderFormattedMessage(text: string) {
   );
 }
 
+/**
+ * Decide se uma tecla no campo de mensagem deve enviar a pergunta.
+ * Retornar true envia (e impede a quebra de linha); false deixa a textarea agir normalmente.
+ */
+function shouldSendOnEnter(e: React.KeyboardEvent<HTMLTextAreaElement>): boolean {
+  if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return false;
+  if (e.ctrlKey || e.metaKey) return true;
+  // No teclado virtual (toque), Enter quebra linha; o envio fica no botão
+  return !window.matchMedia('(pointer: coarse)').matches;
+}
+
 const ecosystemQuestions = [
   {
     id: 'nr1-changes',
@@ -134,7 +145,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
   const recordingTimerRef = useRef<any>(null);
 
   const chatEndRef = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
 
@@ -255,7 +266,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
 
   const handleSendMessage = async (textToSend?: string) => {
     const rawText = (textToSend || inputValue).trim();
-    if ((!rawText && !selectedImage) || isTyping) return;
+    if ((!rawText && !selectedImage && !selectedAudio) || isTyping) return;
 
     // Garante que temos um ID de sessão único para este atendimento
     let targetSessionId = sessionIdRef.current;
@@ -402,15 +413,23 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
     saveChatSession(finalMessages, targetSessionId);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (shouldSendOnEnter(e)) {
       e.preventDefault();
       handleSendMessage();
     }
   };
 
+  // Campo multilinha: cresce com o texto até o limite definido em max-h
+  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setInputValue(e.target.value);
+    const el = e.target;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  };
+
   // Suporte a colar print ou áudio direto da área de transferência (Ctrl+V)
-  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
     const items = e.clipboardData?.items;
     if (!items) return;
 
@@ -600,6 +619,8 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
         </div>
       </div>
 
+      <h1 className="sr-only">Copiloto Syngular</h1>
+
       {/* Message Thread Stream */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 relative z-10">
         
@@ -650,7 +671,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
                   </button>
                 </div>
 
-                <span className="text-[10px] text-slate-400 italic">
+                <span className="text-xs text-slate-500 italic">
                   {heroFeedback ? 'Obrigado pelo seu feedback!' : 'Se quiser, conte se essa resposta te ajudou — é rapidinho.'}
                 </span>
               </div>
@@ -734,15 +755,16 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
                 </div>
 
                 {/* Ações da Mensagem */}
-                <div className={`flex items-center gap-1.5 text-[10px] text-slate-400 px-1 pt-0.5 ${isUser ? 'justify-end' : 'justify-start'}`}>
+                <div className={`flex items-center gap-1.5 text-xs text-slate-500 px-1 pt-0.5 ${isUser ? 'justify-end' : 'justify-start'}`}>
                   <span>{msg.timestamp}</span>
 
                   {!isUser && (
-                    <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 ml-2">
+                    <div className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity flex items-center gap-1.5 ml-2">
                       <button
                         onClick={() => handleCopyMessage(msg.id, msg.text)}
                         className="hover:text-[#5c24ff] dark:hover:text-[#a78bfa] p-0.5 cursor-pointer flex items-center gap-0.5"
                         title="Copiar texto completo"
+              aria-label="Copiar resposta"
                       >
                         {copiedId === msg.id ? (
                           <span className="text-[#5c24ff] dark:text-[#a78bfa] flex items-center gap-0.5"><Check className="w-3 h-3" /> Copiado!</span>
@@ -754,7 +776,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
                       {/* Botão de WhatsApp Formatado */}
                       <button
                         onClick={() => handleCopyWhatsApp(msg.id, msg.text)}
-                        className="hover:text-emerald-600 dark:hover:text-emerald-400 p-1 px-1.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 cursor-pointer flex items-center gap-1 font-bold text-[10px] transition-all shadow-2xs"
+                        className="hover:text-emerald-600 dark:hover:text-emerald-400 p-1 px-1.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 cursor-pointer flex items-center gap-1 font-bold text-xs transition-all shadow-2xs"
                         title="Copiar script formatado para WhatsApp"
                       >
                         {copiedZapId === msg.id ? (
@@ -774,7 +796,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
                             setInputValue('/corrigir ');
                             if (textareaRef.current) textareaRef.current.focus();
                           }}
-                          className="hover:text-purple-700 dark:hover:text-purple-300 p-1 px-1.5 rounded-md bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 cursor-pointer flex items-center gap-1 font-bold text-[10px] transition-all shadow-2xs"
+                          className="hover:text-purple-700 dark:hover:text-purple-300 p-1 px-1.5 rounded-md bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 cursor-pointer flex items-center gap-1 font-bold text-xs transition-all shadow-2xs"
                           title="Ensinar uma correção ou nova regra para esta resposta (Apenas Administrador)"
                         >
                           <Brain className="w-3 h-3 text-purple-600 dark:text-purple-400" />
@@ -787,7 +809,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
               </div>
 
               {isUser && (
-                <div className="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                   <User className="w-4 h-4 text-slate-600 dark:text-slate-300" />
                 </div>
               )}
@@ -825,12 +847,13 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
             />
             <div className="pr-2">
               <p className="text-[11px] font-bold text-[#5c24ff] dark:text-purple-300 leading-tight">Print anexado</p>
-              <span className="text-[9px] text-slate-500 dark:text-slate-400">A IA analisará a imagem</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">A IA analisará a imagem</span>
             </div>
             <button
               onClick={() => setSelectedImage(null)}
-              className="p-1 hover:bg-white dark:hover:bg-slate-800 rounded-md text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
+              className="p-1 hover:bg-white dark:hover:bg-slate-800 rounded-md text-slate-500 hover:text-rose-600 transition-colors cursor-pointer"
               title="Remover imagem"
+              aria-label="Remover imagem"
             >
               <X className="w-4 h-4" />
             </button>
@@ -847,15 +870,16 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
               <p className="text-[11px] font-bold text-[#5c24ff] dark:text-purple-300 leading-tight truncate">
                 {selectedAudio.name}
               </p>
-              <span className="text-[9px] text-slate-500 dark:text-slate-400 block">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
                 Áudio pronto para análise ({selectedAudio.size})
               </span>
               <audio controls src={selectedAudio.dataUrl} className="h-6 w-44 sm:w-56 mt-1 block" />
             </div>
             <button
               onClick={() => setSelectedAudio(null)}
-              className="p-1 hover:bg-white dark:hover:bg-slate-800 rounded-md text-slate-400 hover:text-rose-600 transition-colors cursor-pointer self-start"
+              className="p-1 hover:bg-white dark:hover:bg-slate-800 rounded-md text-slate-500 hover:text-rose-600 transition-colors cursor-pointer self-start"
               title="Remover áudio"
+              aria-label="Remover áudio"
             >
               <X className="w-4 h-4" />
             </button>
@@ -863,7 +887,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
         )}
 
         {/* Clean Minimalist Input Bar (Matching Reference Design) */}
-        <div className="relative flex items-center bg-white dark:bg-[#120d26] border border-slate-200/90 dark:border-purple-950/60 focus-within:border-[#5c24ff] rounded-2xl p-2 shadow-xs transition-all">
+        <div className="relative flex items-end bg-white dark:bg-[#120d26] border border-slate-200/90 dark:border-purple-950/60 focus-within:border-[#5c24ff] rounded-2xl p-2 shadow-xs transition-all">
           <input 
             type="file" 
             ref={fileInputRef} 
@@ -911,15 +935,16 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
               </div>
             </div>
           ) : (
-            <input
-              ref={textareaRef as any}
-              type="text"
+            <textarea
+              ref={textareaRef}
+              rows={1}
+              aria-label="Mensagem para o Copiloto"
               value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
+              onChange={handleInputChange}
               onKeyDown={handleKeyDown}
               onPaste={handlePaste}
               placeholder={selectedAudio ? "Opcional: digite uma dúvida ou envie direto para ouvir o áudio..." : "Digite sua dúvida ou anexe áudio/print do cliente..."}
-              className="flex-1 bg-transparent px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden"
+              className="flex-1 resize-none max-h-40 bg-transparent px-3 py-2 text-base sm:text-sm leading-6 text-slate-900 dark:text-white placeholder:text-slate-500 focus:outline-hidden"
             />
           )}
 
@@ -928,8 +953,9 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+              className="p-2 text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
               title="Anexar print de tela"
+              aria-label="Anexar print de tela"
             >
               <ImageIcon className="w-4 h-4" />
             </button>
@@ -941,9 +967,10 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
               className={`p-2 rounded-xl transition-colors cursor-pointer ${
                 selectedAudio 
                   ? 'text-[#5c24ff] dark:text-[#a78bfa] bg-purple-50 dark:bg-purple-950/60' 
-                  : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
               title="Anexar áudio do cliente (WhatsApp / MP3 / OGG)"
+              aria-label="Anexar arquivo de áudio do cliente"
             >
               <FileAudio className="w-4 h-4" />
             </button>
@@ -955,9 +982,10 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
               className={`p-2 rounded-xl transition-all cursor-pointer ${
                 isRecordingAudio 
                   ? 'bg-rose-500 text-white animate-pulse' 
-                  : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
               title={isRecordingAudio ? 'Clique para concluir gravação' : 'Gravar áudio com microfone'}
+              aria-label="Gravar áudio com o microfone"
             >
               <Mic className="w-4 h-4" />
             </button>
@@ -969,6 +997,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
               disabled={(!inputValue.trim() && !selectedImage && !selectedAudio) || isTyping || isRecordingAudio}
               className="p-2.5 bg-orange-500 hover:bg-orange-600 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 text-white rounded-xl transition-all cursor-pointer active:scale-95 flex items-center justify-center shrink-0 shadow-xs"
               title="Enviar mensagem"
+              aria-label="Enviar mensagem"
             >
               <ArrowUp className="w-4 h-4 stroke-[2.5]" />
             </button>
@@ -977,14 +1006,14 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
 
         {/* Clean Footer Hint */}
         <div className="text-center pt-0.5">
-          <span className="text-[10px] text-slate-400">
+          <span className="text-xs text-slate-500">
             Enter para enviar &bull; Shift+Enter para quebrar linha
           </span>
         </div>
 
         {/* Barra de Ajuda de Comandos / Ensinar IA - Apenas Administrador */}
         {currentUser?.role === 'admin' && (
-          <div className="flex items-center justify-between text-[10px] text-slate-400 dark:text-slate-400 pt-0.5 px-1 flex-wrap gap-1">
+          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pt-0.5 px-1 flex-wrap gap-1">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="flex items-center gap-1 font-semibold text-purple-700 dark:text-purple-300">
                 <Brain className="w-3 h-3" />
@@ -1000,7 +1029,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
               >
                 /corrigir [regra]
               </button>
-              <span className="hidden sm:inline text-slate-400">ou</span>
+              <span className="hidden sm:inline text-slate-500">ou</span>
               <button
                 onClick={() => {
                   setInputValue('/ensinar ');
@@ -1049,7 +1078,8 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
 
               <button
                 onClick={() => setShowRulesModal(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-purple-900/50 transition-colors cursor-pointer"
+                aria-label="Fechar memória"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-purple-900/50 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1091,7 +1121,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
                     Salvar
                   </button>
                 </div>
-                <p className="text-[10px] text-slate-400">
+                <p className="text-xs text-slate-500">
                   💡 Você também pode ensinar diretamente no chat digitando <code className="font-mono font-bold text-purple-600 dark:text-purple-400">/corrigir [sua regra]</code>.
                 </p>
               </div>
@@ -1108,7 +1138,7 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
                   <div className="p-8 text-center rounded-xl border border-dashed border-slate-200 dark:border-purple-900/40 bg-slate-50/50 dark:bg-purple-950/10 space-y-1.5">
                     <Brain className="w-8 h-8 text-slate-300 dark:text-purple-500/40 mx-auto" />
                     <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Nenhuma regra personalizada gravada ainda</p>
-                    <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
+                    <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
                       Sempre que o assistente der uma resposta que precisa de ajuste, digite <span className="font-mono text-purple-600 font-semibold">/corrigir</span> no chat para ensinar a resposta ideal!
                     </p>
                   </div>
@@ -1121,10 +1151,10 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
                       >
                         <div className="space-y-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="w-5 h-5 rounded-full bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 font-bold text-[10px] flex items-center justify-center shrink-0">
+                            <span className="w-5 h-5 rounded-full bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 font-bold text-xs flex items-center justify-center shrink-0">
                               {idx + 1}
                             </span>
-                            <span className="text-[10px] font-semibold text-slate-400">
+                            <span className="text-xs font-semibold text-slate-500">
                               Ensinada por {rule.createdBy || 'Equipe'} • {new Date(rule.createdAt).toLocaleDateString('pt-BR')}
                             </span>
                           </div>
@@ -1135,8 +1165,9 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId, onGoHome }) =
 
                         <button
                           onClick={() => deleteCustomRule(rule.id)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer shrink-0"
+                          className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer shrink-0"
                           title="Remover esta regra da memória"
+              aria-label="Remover esta regra da memória"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>

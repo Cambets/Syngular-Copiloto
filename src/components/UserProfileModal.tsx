@@ -1,13 +1,76 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { AlertCircle, Check, Eye, EyeOff, X } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
-import { 
-  X, User as UserIcon, Lock, Key, ShieldCheck, 
-  Check, AlertCircle, Eye, EyeOff, Building, Mail, Sparkles 
-} from 'lucide-react';
+import { iconButton } from './chat/styles';
 
 interface UserProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
+}
+
+const inputClass =
+  'w-full rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-10 text-base text-slate-900 transition-colors ' +
+  'placeholder:text-slate-400 focus:border-syngular-purple focus:outline-none focus:ring-2 focus:ring-syngular-purple/20 sm:text-sm ' +
+  'dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-violet-400 dark:focus:ring-violet-400/20';
+
+interface PasswordFieldProps {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  autoComplete: string;
+  hint?: string;
+}
+
+const PasswordField: React.FC<PasswordFieldProps> = ({ id, label, value, onChange, autoComplete, hint }) => {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div>
+      <label htmlFor={id} className="text-sm font-medium text-slate-800 dark:text-zinc-200">
+        {label}
+      </label>
+      <div className="relative mt-1.5">
+        <input
+          id={id}
+          type={visible ? 'text' : 'password'}
+          required
+          autoComplete={autoComplete}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-describedby={hint ? `${id}-hint` : undefined}
+          className={inputClass}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((v) => !v)}
+          className="absolute right-1 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-md text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100 cursor-pointer"
+          aria-label={`${visible ? 'Ocultar' : 'Mostrar'} campo ${label.toLowerCase()}`}
+        >
+          {visible ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+        </button>
+      </div>
+      {hint && (
+        <p id={`${id}-hint`} className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+};
+
+const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <div className="flex items-center justify-between gap-4 py-2.5">
+    <dt className="text-sm text-slate-500 dark:text-zinc-400">{label}</dt>
+    <dd className="min-w-0 truncate text-sm font-medium text-slate-900 dark:text-zinc-100">{children}</dd>
+  </div>
+);
+
+function validate(current: string, next: string, confirm: string): string | null {
+  if (!current) return 'Informe sua senha atual.';
+  if (next.length < 4) return 'A nova senha deve ter no mínimo 4 caracteres.';
+  if (next !== confirm) return 'A confirmação não confere com a nova senha.';
+  if (current === next) return 'A nova senha deve ser diferente da atual.';
+  return null;
 }
 
 export const UserProfileModal: React.FC<UserProfileModalProps> = ({ isOpen, onClose }) => {
@@ -16,39 +79,31 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ isOpen, onCl
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-
-  const [showCurrent, setShowCurrent] = useState(false);
-  const [showNew, setShowNew] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
-
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => document.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !currentUser) return null;
+
+  const roleLabel = currentUser.role === 'admin' ? 'Administrador' : currentUser.department || 'Consultor / Parceiro';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
     setSuccessMessage(null);
 
-    if (!currentPassword) {
-      setErrorMessage('Por favor, informe sua senha atual.');
-      return;
-    }
-
-    if (!newPassword || newPassword.length < 4) {
-      setErrorMessage('A nova senha deve ter no mínimo 4 caracteres.');
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      setErrorMessage('A confirmação da nova senha não confere.');
-      return;
-    }
-
-    if (currentPassword === newPassword) {
-      setErrorMessage('A nova senha deve ser diferente da senha atual.');
+    const invalid = validate(currentPassword, newPassword, confirmPassword);
+    if (invalid) {
+      setErrorMessage(invalid);
       return;
     }
 
@@ -60,196 +115,90 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ isOpen, onCl
         setCurrentPassword('');
         setNewPassword('');
         setConfirmPassword('');
-        setTimeout(() => {
-          onClose();
-        }, 1500);
+        setTimeout(onClose, 1500);
       } else {
         setErrorMessage(res.message);
       }
     } catch {
-      setErrorMessage('Erro ao alterar senha. Tente novamente.');
+      setErrorMessage('Não foi possível alterar a senha. Tente novamente.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in select-none">
-      <div className="bg-white dark:bg-[#15102a] border border-slate-200 dark:border-purple-800/70 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col">
-        
-        {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-purple-900/40 flex items-center justify-between bg-slate-50/70 dark:bg-purple-950/30">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-linear-to-br from-[#7c3aed] to-[#4d1cdb] text-white flex items-center justify-center font-extrabold text-sm shadow-md">
-              {currentUser.name.charAt(0).toUpperCase()}
-            </div>
-            <div>
-              <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <span>Meu Perfil & Segurança</span>
-              </h2>
-              <p className="text-[11px] text-slate-500 dark:text-purple-300">
-                Gerencie seus dados e credenciais de acesso
-              </p>
-            </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-fade-in" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="profile-modal-title"
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-slate-200 p-5 dark:border-zinc-800">
+          <div>
+            <h2 id="profile-modal-title" className="text-base font-semibold text-slate-900 dark:text-zinc-50">
+              Meu perfil
+            </h2>
+            <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">Dados da conta e senha de acesso.</p>
           </div>
-
-          <button
-            onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-purple-900/40 rounded-lg transition-colors cursor-pointer"
-            title="Fechar modal"
-          >
-            <X className="w-5 h-5" />
+          <button type="button" onClick={onClose} className={`${iconButton} -mr-2 -mt-2`} aria-label="Fechar perfil">
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Content Body */}
-        <div className="p-5 space-y-5 overflow-y-auto max-h-[80vh]">
-          
-          {/* User Info Card */}
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#1b1435] border border-slate-200/80 dark:border-purple-800/40 space-y-2 text-xs">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-200/60 dark:border-purple-900/40">
-              <span className="text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5">
-                <UserIcon className="w-3.5 h-3.5 text-[#7c3aed]" />
-                Nome Completo:
-              </span>
-              <strong className="text-slate-800 dark:text-slate-100 font-bold truncate max-w-[200px]">{currentUser.name}</strong>
-            </div>
+        <div className="flex-1 space-y-6 overflow-y-auto p-5">
+          <section aria-labelledby="profile-account-title">
+            <h3 id="profile-account-title" className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+              Conta
+            </h3>
+            <dl className="mt-1 divide-y divide-slate-200 dark:divide-zinc-800">
+              <InfoRow label="Nome">{currentUser.name}</InfoRow>
+              <InfoRow label="E-mail">{currentUser.email}</InfoRow>
+              <InfoRow label="Perfil">{roleLabel}</InfoRow>
+            </dl>
+          </section>
 
-            <div className="flex items-center justify-between pb-2 border-b border-slate-200/60 dark:border-purple-900/40">
-              <span className="text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-[#7c3aed]" />
-                E-mail:
-              </span>
-              <span className="text-slate-700 dark:text-slate-300 font-medium truncate max-w-[200px]">{currentUser.email}</span>
-            </div>
+          <form onSubmit={handleSubmit} aria-labelledby="profile-password-title" className="space-y-4 border-t border-slate-200 pt-5 dark:border-zinc-800">
+            <h3 id="profile-password-title" className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+              Alterar senha
+            </h3>
 
-            <div className="flex items-center justify-between">
-              <span className="text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5">
-                <Building className="w-3.5 h-3.5 text-[#7c3aed]" />
-                Função / Vínculo:
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 dark:bg-purple-900/50 text-[#7c3aed] dark:text-purple-300">
-                {currentUser.role === 'admin' ? (
-                  <>
-                    <ShieldCheck className="w-3 h-3 text-purple-600" />
-                    <span>Administrador</span>
-                  </>
-                ) : (
-                  <span>{currentUser.department || 'Consultor / Parceiro'}</span>
-                )}
-              </span>
-            </div>
-          </div>
-
-          {/* Change Password Form */}
-          <form onSubmit={handleSubmit} className="space-y-3.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-white pb-1 border-b border-slate-100 dark:border-purple-900/40">
-              <Key className="w-4 h-4 text-[#7c3aed]" />
-              <span>Alterar Minha Senha</span>
-            </div>
-
-            {/* Alert Messages */}
             {errorMessage && (
-              <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 rounded-xl text-xs flex items-center gap-2 animate-fade-in">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+              <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{errorMessage}</span>
               </div>
             )}
-
             {successMessage && (
-              <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs flex items-center gap-2 animate-fade-in">
-                <Check className="w-4 h-4 shrink-0 text-emerald-600" />
+              <div role="status" className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
+                <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{successMessage}</span>
               </div>
             )}
 
-            {/* Current Password Field */}
-            <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                Senha Atual
-              </label>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type={showCurrent ? 'text' : 'password'}
-                  required
-                  placeholder="Sua senha atual..."
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full pl-9 pr-10 py-2 bg-slate-50 dark:bg-[#1b1435] border border-slate-200 dark:border-purple-800/60 focus:border-[#7c3aed] rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden transition-colors"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowCurrent(!showCurrent)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-                >
-                  {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
+            <PasswordField id="profile-current-password" label="Senha atual" value={currentPassword} onChange={setCurrentPassword} autoComplete="current-password" />
+            <PasswordField id="profile-new-password" label="Nova senha" value={newPassword} onChange={setNewPassword} autoComplete="new-password" hint="Mínimo de 4 caracteres." />
+            <PasswordField id="profile-confirm-password" label="Confirmar nova senha" value={confirmPassword} onChange={setConfirmPassword} autoComplete="new-password" />
 
-            {/* New Password Field */}
-            <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                Nova Senha
-              </label>
-              <div className="relative">
-                <Key className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type={showNew ? 'text' : 'password'}
-                  required
-                  placeholder="Mínimo 4 caracteres..."
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full pl-9 pr-10 py-2 bg-slate-50 dark:bg-[#1b1435] border border-slate-200 dark:border-purple-800/60 focus:border-[#7c3aed] rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden transition-colors"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowNew(!showNew)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-                >
-                  {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={onClose}
+                className="h-10 rounded-lg px-4 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="h-10 rounded-lg bg-syngular-purple px-4 text-sm font-medium text-white hover:bg-syngular-purple-hover disabled:opacity-50 cursor-pointer"
+              >
+                {isSubmitting ? 'Salvando…' : 'Salvar senha'}
+              </button>
             </div>
-
-            {/* Confirm New Password Field */}
-            <div>
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                Confirmar Nova Senha
-              </label>
-              <div className="relative">
-                <Key className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type={showConfirm ? 'text' : 'password'}
-                  required
-                  placeholder="Repita a nova senha..."
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full pl-9 pr-10 py-2 bg-slate-50 dark:bg-[#1b1435] border border-slate-200 dark:border-purple-800/60 focus:border-[#7c3aed] rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden transition-colors"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirm(!showConfirm)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-                >
-                  {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full py-2.5 px-4 bg-[#7c3aed] hover:bg-[#6d28d9] active:scale-[0.99] disabled:opacity-50 text-white font-bold rounded-xl text-xs transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm mt-3"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{isSubmitting ? 'Salvando...' : 'Salvar Nova Senha'}</span>
-            </button>
           </form>
-
         </div>
-
       </div>
     </div>
   );

@@ -141,7 +141,7 @@ function AppContent() {
                       key={session.id}
                       className={`w-full text-left p-3 rounded-xl border transition-all group flex items-start justify-between gap-2 ${
                         isActive 
-                          ? 'bg-slate-100 dark:bg-zinc-800 border-slate-300 dark:border-zinc-700 text-slate-900 dark:text-white' 
+                          ? 'bg-syngular-purple-subtle dark:bg-violet-500/10 border-syngular-purple/30 dark:border-violet-400/30 text-slate-900 dark:text-white' 
                           : 'bg-white dark:bg-zinc-900 border-slate-200/80 dark:border-slate-800 hover:border-[#5c24ff]/50 text-slate-700 dark:text-slate-300 shadow-2xs'
                       }`}
                     >

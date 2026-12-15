@@ -47,7 +47,7 @@ const TypingIndicator: React.FC = () => (
     {[0, 150, 300].map((delay) => (
       <span
         key={delay}
-        className="h-1.5 w-1.5 rounded-full bg-slate-400 animate-bounce dark:bg-zinc-500"
+        className="h-1.5 w-1.5 rounded-full bg-syngular-purple/60 animate-bounce dark:bg-violet-400/70"
         style={{ animationDelay: `${delay}ms` }}
       />
     ))}
@@ -188,17 +188,18 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId }) => {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mx-auto flex min-h-full max-w-2xl flex-col px-4 py-6 sm:px-6 sm:py-10">
           {messages.length === 0 ? (
             <ChatWelcome firstName={firstName} onPick={(prompt) => handleSendMessage(prompt)} />
           ) : (
             <>
               <h1 className="sr-only">Conversa com o Copiloto</h1>
               <div className="space-y-8">
-                {messages.map((msg) => (
+                {messages.map((msg, idx) => (
                   <ChatMessageItem
                     key={msg.id}
                     message={msg}
+                    isFirst={idx === 0}
                     isAdmin={isAdmin}
                     onCorrect={() => prefillCommand('/corrigir ')}
                   />

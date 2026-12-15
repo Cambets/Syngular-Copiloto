@@ -4,11 +4,14 @@ import type { ChatMessage } from '../../contexts/AppContext';
 import { FormattedMessage } from './FormattedMessage';
 import { toWhatsAppText } from './chatText';
 import { textButton } from './styles';
+import { BrandTile } from './BrandMark';
 
 interface ChatMessageItemProps {
   message: ChatMessage;
   isAdmin: boolean;
   onCorrect: () => void;
+  /** Primeira mensagem da conversa: sem linha separadora acima */
+  isFirst?: boolean;
 }
 
 const AudioCard: React.FC<{ src: string; name?: string }> = ({ src, name }) => (
@@ -34,7 +37,7 @@ const Attachments: React.FC<{ message: ChatMessage }> = ({ message }) => (
   </>
 );
 
-export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({ message, isAdmin, onCorrect }) => {
+export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({ message, isAdmin, onCorrect, isFirst }) => {
   const [copied, setCopied] = useState<'text' | 'zap' | null>(null);
 
   const copy = (kind: 'text' | 'zap') => {
@@ -46,7 +49,9 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({ message, isAdm
 
   if (message.sender === 'user') {
     return (
-      <div className="flex flex-col items-end gap-2 animate-fade-in">
+      <div
+        className={`flex flex-col items-end gap-2 animate-fade-in ${isFirst ? '' : 'border-t border-slate-200/70 pt-8 dark:border-zinc-800/70'}`}
+      >
         <Attachments message={message} />
         {message.text && (
           <div
@@ -64,6 +69,10 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({ message, isAdm
 
   return (
     <div className="animate-fade-in">
+      <div className="mb-2 flex items-center gap-2">
+        <BrandTile size="sm" />
+        <span className="text-xs font-semibold text-syngular-purple dark:text-violet-300">Copiloto</span>
+      </div>
       <div className="flex flex-col items-start gap-2">
         <Attachments message={message} />
       </div>

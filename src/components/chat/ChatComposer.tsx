@@ -99,7 +99,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = (props) => {
 
   return (
     <div className="shrink-0 border-t border-slate-200 bg-white px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 dark:border-zinc-800 dark:bg-zinc-950">
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-2xl">
         {(image || audio) && (
           <div className="mb-2 flex flex-wrap gap-2">
             {image && (

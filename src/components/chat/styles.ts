@@ -13,5 +13,5 @@ export const menuItem =
   'hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-zinc-800';
 
 export const textButton =
-  'inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs text-slate-500 transition-colors cursor-pointer ' +
-  'hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100';
+  'inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-slate-600 transition-colors cursor-pointer ' +
+  'hover:bg-syngular-purple-subtle hover:text-syngular-purple dark:text-zinc-300 dark:hover:bg-violet-500/10 dark:hover:text-violet-300';

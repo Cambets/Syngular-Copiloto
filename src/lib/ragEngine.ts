@@ -6,27 +6,20 @@
 
 import type { Product, CustomRule } from '../contexts/AppContext';
 import { JORNADA_SYNPLES_KB } from '../data/syngularOperationalKB';
+import { tokenize } from './ragTokenize';
+import { getAcademyChunks } from './academyKB';
 
 export interface RAGChunk {
   id: string;
-  category: 'produto' | 'operacional' | 'iti_regulamentacao' | 'vendas_script' | 'regra_customizada' | 'jornada_synples';
+  category: 'produto' | 'operacional' | 'iti_regulamentacao' | 'vendas_script' | 'regra_customizada' | 'jornada_synples' | 'certifica_erp_academy';
   title: string;
   content: string;
   keywords: string[];
   score?: number;
-}
-
-/**
- * Remove acentos, pontuações e converte para tokens limpos
- */
-function tokenize(text: string): string[] {
-  return text
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .split(/\s+/)
-    .filter(token => token.length > 2);
+  /** Tokens pré-calculados (trechos estáticos grandes); se ausente, tokeniza na consulta. */
+  tokens?: string[];
+  /** Multiplicador aplicado ao score final (padrão 1). */
+  weight?: number;
 }
 
 /**
@@ -148,6 +141,9 @@ export function buildRAGIndex(knowledgeBase: Product[], customRules: CustomRule[
     });
   }
 
+  // 9. Certifica ERP Academy (material de treinamento, um trecho por aula)
+  chunks.push(...getAcademyChunks());
+
   return chunks;
 }
 
@@ -173,7 +169,7 @@ export function retrieveRelevantContext(
 
   const scoredChunks = index.map(chunk => {
     let score = 0;
-    const chunkTokens = tokenize(`${chunk.title} ${chunk.content} ${chunk.keywords.join(' ')}`);
+    const chunkTokens = chunk.tokens ?? tokenize(`${chunk.title} ${chunk.content} ${chunk.keywords.join(' ')}`);
 
     // Match exato de tokens
     queryTokens.forEach(qToken => {
@@ -197,6 +193,8 @@ export function retrieveRelevantContext(
     if (chunk.category === 'vendas_script' && score > 0) {
       score *= 1.5;
     }
+
+    score *= chunk.weight ?? 1;
 
     return { ...chunk, score };
   });

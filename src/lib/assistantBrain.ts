@@ -1,6 +1,7 @@
 import type { Product, CustomRule } from '../contexts/AppContext';
 import { getJornadaSynplesPromptContext } from '../data/syngularOperationalKB';
 import { retrieveRelevantContext } from './ragEngine';
+import { ACADEMY_BRAND_RULE, waitForAcademy } from './academyKB';
 import { logger } from './logger';
 
 function getSystemPrompt(knowledgeBase: Product[], customRules: CustomRule[] = [], ragContext: string = ''): string {
@@ -30,6 +31,7 @@ Você atende colaboradores, parceiros, franqueados, Agentes de Registro (ARs), P
   - Certifica Nota (Emissor Fiscal NF-e, NFC-e, NFS-e, MDF-e, CT-e)
   - Certifica Registro & Certifica UP Digital (Registro de marcas e soluções digitais)
   - SynPass (Certificado em nuvem com renovação simplificada e Jornada Synples)
+${ACADEMY_BRAND_RULE}
 
 ${ragContext ? `
 ${ragContext}
@@ -191,6 +193,8 @@ function sanitizeOutput(text: string): string {
   // Privacidade e Contatos Institucionais Oficiais
   safe = safe.replace(/rayssa/gi, 'Equipe Comercial');
   safe = safe.replace(/\(?87\)?\s*9?8172-?7108/g, '(37) 99862-8259');
+  // Marca: o material do Academy usa o nome do fornecedor; o produto é Certifica ERP
+  safe = safe.replace(/\bAvante\s+Academy\b/gi, 'treinamento do Certifica ERP').replace(/\bAvante(\s+Web)?\b/g, 'Certifica ERP');
 
   // Limpeza de poluição visual e formatação limpa de títulos markdown
   safe = safe.replace(/^#{1,6}\s+(\d+\..+)$/gm, '$1');
@@ -213,6 +217,7 @@ export async function queryGemini(
   onChunk?: (textSoFar: string) => void,
   audioBase64?: string
 ): Promise<string> {
+  await waitForAcademy();
   const rag = retrieveRelevantContext(query, knowledgeBase, customRules, 5);
   const systemInstruction = getSystemPrompt(knowledgeBase, customRules, rag.contextText);
   const userText = query || (
@@ -324,6 +329,7 @@ export async function queryGeminiVoiceTurn(
   _apiKey?: string,
   customRules?: CustomRule[]
 ): Promise<string> {
+  await waitForAcademy();
   const rag = retrieveRelevantContext(query, knowledgeBase, customRules, 2);
   const voiceSystemPrompt = `Você é o SynCop, especialista sênior e parceiro de equipe da SYNGULAR, conversando por ligação de voz direta com um colega de trabalho.
 REGRAS CRÍTICAS PARA CONVERSA DE VOZ:
@@ -334,6 +340,7 @@ REGRAS CRÍTICAS PARA CONVERSA DE VOZ:
 - Nomenclatura oficial dos produtos de software: Certifica+ (Certifica ERP, Certifica Ponto, Certifica GED, Certifica SST, Certifica Signer, Certifica Concilia, Certifica Nota). Não use Syn ERP nem Syn+.
 - O Painel do Contador está presente no Certifica ERP em todos os nichos (Web, Food, Agro, Clínicas, Pet, Agenda, Varejo) e no Certifica Nota.
 - Certificado em nuvem com renovação simplificada: SynPass.
+${ACADEMY_BRAND_RULE}
 ${rag.contextText ? `\nContexto relevante:\n${rag.contextText}` : ''}
 `;
 

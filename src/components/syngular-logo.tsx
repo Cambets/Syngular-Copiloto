@@ -55,37 +55,5 @@ export const SyngularLogo: React.FC<SyngularLogoProps> = ({
   );
 };
 
-interface SynRobotMascotProps {
-  size?: 'sm' | 'md' | 'lg' | 'xl';
-  className?: string;
-  onClick?: () => void;
-}
-
-/**
- * 🤖 Friendly Robot Mascot: The Copilot companion avatar
- * Used on the left of the Hero Card and assistant messages.
- */
-export const SynRobotMascot: React.FC<SynRobotMascotProps> = ({
-  size = 'md',
-  className = '',
-  onClick
-}) => {
-  const iconSize = size === 'sm' ? 'w-8 h-8' : size === 'lg' ? 'w-12 h-12' : size === 'xl' ? 'w-16 h-16 sm:w-20 sm:h-20' : 'w-10 h-10';
-
-  return (
-    <div 
-      onClick={onClick}
-      className={`relative flex items-center justify-center shrink-0 select-none ${onClick ? 'cursor-pointer group' : ''} ${className}`}
-      title="SynCop - Copiloto de Vendas"
-    >
-      <img 
-        src="/syncop-emblem.png" 
-        alt="SynCop" 
-        className={`${iconSize} object-contain transition-transform duration-200 group-hover:scale-105 drop-shadow-sm`}
-      />
-    </div>
-  );
-};
-
 // Aliases for backwards compatibility
 export const SyngularDotYLogo = SyngularLogo;

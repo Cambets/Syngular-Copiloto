@@ -18,7 +18,7 @@ export default async function handler(req, res) {
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
-    const { action, sourceAudioBase64, consentAudioBase64, displayName, text, voiceId } = body || {};
+    const { action, sourceAudioBase64, consentAudioBase64, displayName, text, voiceId, voiceName } = body || {};
 
     const activeKey = process.env.GEMINI_API_KEY;
 
@@ -90,9 +90,11 @@ export default async function handler(req, res) {
         return res.status(400).json({ success: false, message: 'Texto para síntese é obrigatório.' });
       }
 
-      const speechConfig = voiceId 
+      // Voz pronta do Gemini: aceita só um nome simples (ex.: Kore); o Gemini recusa nomes inexistentes.
+      const prebuiltName = typeof voiceName === 'string' && /^[A-Z][a-z]{2,20}$/.test(voiceName) ? voiceName : 'Puck';
+      const speechConfig = voiceId
         ? { voiceConfig: { voice: voiceId } }
-        : { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Puck' } } };
+        : { voiceConfig: { prebuiltVoiceConfig: { voiceName: prebuiltName } } };
 
       const geminiRes = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent?key=${activeKey.trim()}`,

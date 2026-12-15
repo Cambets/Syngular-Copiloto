@@ -6,6 +6,8 @@ export const GREETING = 'Fala parceiro! SynCop na linha. Pode mandar.';
 
 /** Vozes prontas oferecidas na conversa por voz (cada nome foi conferido em produção em 15/12/2026). */
 export const NEURAL_VOICES: { name: string; label: string }[] = [
+  { name: 'Orus', label: 'Orus (padrão)' },
+  { name: 'Sulafat', label: 'Sulafat' },
   { name: 'Puck', label: 'Puck' },
   { name: 'Kore', label: 'Kore' },
   { name: 'Aoede', label: 'Aoede' },
@@ -14,12 +16,10 @@ export const NEURAL_VOICES: { name: string; label: string }[] = [
   { name: 'Callirrhoe', label: 'Callirrhoe' },
   { name: 'Despina', label: 'Despina' },
   { name: 'Charon', label: 'Charon' },
-  { name: 'Orus', label: 'Orus' },
   { name: 'Achird', label: 'Achird' },
-  { name: 'Sulafat', label: 'Sulafat' },
 ];
 
-export const DEFAULT_NEURAL_VOICE = 'Puck';
+export const DEFAULT_NEURAL_VOICE = 'Orus';
 export const BROWSER_VOICE = 'browser';
 
 const CHOICE_KEY = 'syncop_gemini_voice';

@@ -91,7 +91,7 @@ export default async function handler(req, res) {
       }
 
       // Voz pronta do Gemini: aceita só um nome simples (ex.: Kore); o Gemini recusa nomes inexistentes.
-      const prebuiltName = typeof voiceName === 'string' && /^[A-Z][a-z]{2,20}$/.test(voiceName) ? voiceName : 'Puck';
+      const prebuiltName = typeof voiceName === 'string' && /^[A-Z][a-z]{2,20}$/.test(voiceName) ? voiceName : 'Orus';
       const speechConfig = voiceId
         ? { voiceConfig: { voice: voiceId } }
         : { voiceConfig: { prebuiltVoiceConfig: { voiceName: prebuiltName } } };

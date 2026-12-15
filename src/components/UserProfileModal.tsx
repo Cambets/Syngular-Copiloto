@@ -1,62 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, Check, Eye, EyeOff, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { iconButton } from './chat/styles';
+import { FormAlert, PasswordField, primaryButton, secondaryButton } from './ui/fields';
 
 interface UserProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
-
-const inputClass =
-  'w-full rounded-lg border border-slate-300 bg-white py-2 pl-3 pr-10 text-base text-slate-900 transition-colors ' +
-  'placeholder:text-slate-400 focus:border-syngular-purple focus:outline-none focus:ring-2 focus:ring-syngular-purple/20 sm:text-sm ' +
-  'dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-violet-400 dark:focus:ring-violet-400/20';
-
-interface PasswordFieldProps {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  autoComplete: string;
-  hint?: string;
-}
-
-const PasswordField: React.FC<PasswordFieldProps> = ({ id, label, value, onChange, autoComplete, hint }) => {
-  const [visible, setVisible] = useState(false);
-  return (
-    <div>
-      <label htmlFor={id} className="text-sm font-medium text-slate-800 dark:text-zinc-200">
-        {label}
-      </label>
-      <div className="relative mt-1.5">
-        <input
-          id={id}
-          type={visible ? 'text' : 'password'}
-          required
-          autoComplete={autoComplete}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          aria-describedby={hint ? `${id}-hint` : undefined}
-          className={inputClass}
-        />
-        <button
-          type="button"
-          onClick={() => setVisible((v) => !v)}
-          className="absolute right-1 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-md text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100 cursor-pointer"
-          aria-label={`${visible ? 'Ocultar' : 'Mostrar'} campo ${label.toLowerCase()}`}
-        >
-          {visible ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-        </button>
-      </div>
-      {hint && (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-slate-500 dark:text-zinc-400">
-          {hint}
-        </p>
-      )}
-    </div>
-  );
-};
 
 const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="flex items-center justify-between gap-4 py-2.5">
@@ -164,18 +115,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ isOpen, onCl
               Alterar senha
             </h3>
 
-            {errorMessage && (
-              <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{errorMessage}</span>
-              </div>
-            )}
-            {successMessage && (
-              <div role="status" className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200">
-                <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{successMessage}</span>
-              </div>
-            )}
+            {errorMessage && <FormAlert kind="error">{errorMessage}</FormAlert>}
+            {successMessage && <FormAlert kind="success">{successMessage}</FormAlert>}
 
             <PasswordField id="profile-current-password" label="Senha atual" value={currentPassword} onChange={setCurrentPassword} autoComplete="current-password" />
             <PasswordField id="profile-new-password" label="Nova senha" value={newPassword} onChange={setNewPassword} autoComplete="new-password" hint="Mínimo de 4 caracteres." />
@@ -185,14 +126,14 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({ isOpen, onCl
               <button
                 type="button"
                 onClick={onClose}
-                className="h-10 rounded-lg px-4 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800 cursor-pointer"
+                className={secondaryButton}
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="h-10 rounded-lg bg-syngular-purple px-4 text-sm font-medium text-white hover:bg-syngular-purple-hover disabled:opacity-50 cursor-pointer"
+                className={primaryButton}
               >
                 {isSubmitting ? 'Salvando…' : 'Salvar senha'}
               </button>

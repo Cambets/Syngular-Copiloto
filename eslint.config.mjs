@@ -66,7 +66,6 @@ export default defineConfig([
           max: 350,
           ignore: [
             "src/contexts/AppContext.tsx",
-            "src/components/AdminKnowledgeHub.tsx",
             "src/App.tsx",
             "src/components/ChatInteractiveSpheres.tsx",
           ],

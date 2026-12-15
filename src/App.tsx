@@ -4,7 +4,8 @@ import { useApp } from './contexts/AppContext';
 import { LoginPage } from './components/login-page';
 import { AppHeader } from './components/AppHeader';
 import { UserProfileModal } from './components/UserProfileModal';
-import { MessageSquare, Search, Trash2, Loader2, UserCheck, X, ChevronRight } from 'lucide-react';
+import { primaryButton, secondaryButton } from './components/ui/fields';
+import { MessageSquare, Search, Trash2, Loader2, X, ChevronRight } from 'lucide-react';
 
 const ChatBox = lazy(() => import('./components/chat-box').then(m => ({ default: m.ChatBox })));
 const AdminPanel = lazy(() => import('./components/admin-panel').then(m => ({ default: m.AdminPanel })));
@@ -218,46 +219,41 @@ function AppContent() {
         
         {/* Floating Card for Pending Access Requests (Admin Only) */}
         {currentUser.role === 'admin' && pendingUsers.length > 0 && isPendingCardVisible && !isAdminMode && (
-          <div className="absolute top-4 right-4 z-40 max-w-sm w-[calc(100vw-2rem)] bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-lg rounded-xl p-3.5">
-            <div className="flex items-start justify-between gap-2.5">
-              <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <span>Nova Solicitação de Acesso</span>
-                    <span className="px-1.5 py-0.2 bg-rose-500 text-white text-[11px] font-extrabold rounded-full">
-                      {pendingUsers.length} pendente{pendingUsers.length > 1 ? 's' : ''}
-                    </span>
-                  </h4>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate leading-tight mt-0.5">
-                    <strong className="text-slate-800 dark:text-slate-200">{pendingUsers[0].name}</strong> ({pendingUsers[0].email})
-                  </p>
-                </div>
+          <div
+            role="status"
+            className="absolute top-4 right-4 z-40 w-[calc(100vw-2rem)] max-w-sm rounded-xl border border-slate-200 bg-white p-4 shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-slate-900 dark:text-zinc-50">
+                  {pendingUsers.length === 1
+                    ? 'Nova solicitação de acesso'
+                    : `${pendingUsers.length} solicitações de acesso`}
+                </p>
+                <p className="mt-0.5 truncate text-sm text-slate-600 dark:text-zinc-400">
+                  {pendingUsers[0].name} · {pendingUsers[0].email}
+                </p>
               </div>
               <button
+                type="button"
                 onClick={() => setIsPendingCardVisible(false)}
-                className="text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 p-1 cursor-pointer shrink-0"
-                title="Dispensar aviso"
-              aria-label="Dispensar aviso"
+                className="-mr-1.5 -mt-1.5 grid h-8 w-8 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 cursor-pointer"
+                aria-label="Dispensar aviso"
               >
-                <X className="w-4 h-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="mt-2.5 flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800">
-              <button
-                onClick={() => {
-                  updateUserStatus(pendingUsers[0].email, 'approved');
-                }}
-                className="flex-1 py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-xs rounded-lg transition-all flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
-              >
-                <UserCheck className="w-3.5 h-3.5" />
-                <span>Aprovar ({pendingUsers[0].name.split(' ')[0]})</span>
+            <div className="mt-3 flex justify-end gap-2">
+              <button type="button" onClick={() => setIsAdminMode(true)} className={`${secondaryButton} h-9`}>
+                Ver painel
               </button>
               <button
-                onClick={() => setIsAdminMode(true)}
-                className="py-1.5 px-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-lg transition-colors cursor-pointer"
+                type="button"
+                onClick={() => updateUserStatus(pendingUsers[0].email, 'approved')}
+                className={`${primaryButton} h-9`}
               >
-                Ver Painel
+                Aprovar {pendingUsers[0].name.split(' ')[0]}
               </button>
             </div>
           </div>

@@ -47,6 +47,8 @@ export interface ChatMessage {
   audio?: string;
   audioName?: string;
   timestamp: string;
+  /** Resposta de contingência, dada sem a IA (servidor indisponível) */
+  offline?: boolean;
 }
 
 export interface ChatSession {

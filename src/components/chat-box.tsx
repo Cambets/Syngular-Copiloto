@@ -172,7 +172,10 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId }) => {
     );
 
     setIsTyping(false);
-    persist([...snapshot, { ...assistantMsg, text: reply || streamed, timestamp: nowTime() }]);
+    persist([
+      ...snapshot,
+      { ...assistantMsg, text: reply.text || streamed, offline: reply.offline || undefined, timestamp: nowTime() },
+    ]);
   };
 
   const handleCloseDirectVoiceModal = (turns: VoiceConversationTurn[]) => {

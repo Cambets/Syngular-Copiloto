@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Copy, MessageCircle, PenLine, Volume2 } from 'lucide-react';
+import { Check, Copy, MessageCircle, PenLine, Volume2, WifiOff } from 'lucide-react';
 import type { ChatMessage } from '../../contexts/AppContext';
 import { FormattedMessage } from './FormattedMessage';
 import { toWhatsAppText } from './chatText';
@@ -21,6 +21,20 @@ const AudioCard: React.FC<{ src: string; name?: string }> = ({ src, name }) => (
       <span className="truncate">{name || 'Áudio do cliente'}</span>
     </div>
     <audio controls src={src} className="h-8 w-full" preload="metadata" />
+  </div>
+);
+
+/** Aviso de que a resposta veio das respostas fixas, sem a IA. */
+const OfflineNotice: React.FC = () => (
+  <div
+    role="note"
+    className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] leading-5 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+  >
+    <WifiOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+    <p>
+      <span className="font-semibold">Resposta de contingência.</span> O Copiloto ficou sem acesso à IA e respondeu com um
+      texto pronto, que pode não tratar da sua pergunta. Confira antes de repassar ao cliente e tente de novo em instantes.
+    </p>
   </div>
 );
 
@@ -79,6 +93,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({ message, isAdm
       <div className="select-text text-[15px] leading-7 text-slate-800 dark:text-zinc-200">
         <FormattedMessage text={message.text} />
       </div>
+      {message.offline && <OfflineNotice />}
       <div className="mt-2 -ml-2 flex flex-wrap items-center gap-0.5">
         <span className="px-2 text-xs tabular-nums text-slate-500 dark:text-zinc-400">{message.timestamp}</span>
         <button type="button" onClick={() => copy('text')} className={textButton}>

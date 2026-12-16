@@ -207,6 +207,12 @@ function sanitizeOutput(text: string): string {
 
 
 
+/** Resposta do Copiloto; `offline` indica que veio das respostas fixas, sem a IA. */
+export interface AssistantReply {
+  text: string;
+  offline: boolean;
+}
+
 export async function queryGemini(
   query: string, 
   history: { role: 'user' | 'model'; parts: string }[],
@@ -216,7 +222,7 @@ export async function queryGemini(
   customRules?: CustomRule[],
   onChunk?: (textSoFar: string) => void,
   audioBase64?: string
-): Promise<string> {
+): Promise<AssistantReply> {
   await waitForAcademy();
   const rag = retrieveRelevantContext(query, knowledgeBase, customRules, 5);
   const systemInstruction = getSystemPrompt(knowledgeBase, customRules, rag.contextText);
@@ -243,14 +249,18 @@ export async function queryGemini(
       const data = await apiRes.json();
       if (data.success && data.text) {
         if (onChunk) onChunk(sanitizeOutput(data.text));
-        return sanitizeOutput(data.text);
+        return { text: sanitizeOutput(data.text), offline: false };
       }
     }
   } catch (apiErr) {
     logger.warn('Backend /api/chat indisponível, usando respostas de contingência offline...', apiErr);
   }
 
-  // Motor 3: Respostas fixas offline de contingência (saudações, Painel do Contador, catálogo local)
+  return { text: offlineReply(userText, knowledgeBase), offline: true };
+}
+
+/** Respostas fixas de contingência (saudações, Painel do Contador, catálogo local), sem IA. */
+function offlineReply(userText: string, knowledgeBase: Product[]): string {
   const normalized = userText.toLowerCase();
 
   // Saudações e apresentações descontraídas (parceiro inteligente)

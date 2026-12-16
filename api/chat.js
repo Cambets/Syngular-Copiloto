@@ -17,6 +17,9 @@ const MODELS = [
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
 
+// Níveis de raciocínio aceitos pela família Gemini 3.x (o 3.8 Flash não aceita "minimal")
+const THINKING_LEVELS = ['low', 'medium', 'high'];
+
 // Mantenha em sincronia com sanitizeOutput em src/lib/assistantBrain.ts
 const scrubContact = (text) => text
   .replace(/rayssa/gi, 'Equipe Comercial')
@@ -52,7 +55,11 @@ function buildPayload(body) {
   return {
     contents,
     systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined,
-    generationConfig: { temperature: 0.3, maxOutputTokens: body.maxOutputTokens || 4096 },
+    generationConfig: {
+      temperature: 0.3,
+      maxOutputTokens: body.maxOutputTokens || 4096,
+      ...(THINKING_LEVELS.includes(body.thinkingLevel) ? { thinkingConfig: { thinkingLevel: body.thinkingLevel } } : {})
+    },
     safetySettings: [
       { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
       { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },

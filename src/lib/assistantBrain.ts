@@ -208,6 +208,12 @@ function sanitizeOutput(text: string): string {
 
 
 
+/**
+ * Nível de raciocínio do Gemini no chat e na voz. Medido em 16/12/2026 (4 perguntas × 2 rodadas):
+ * "low" leva a primeira palavra de ~10 s para ~2 s, com respostas equivalentes ao padrão "medium".
+ */
+const CHAT_THINKING_LEVEL = 'low';
+
 /** Resposta do Copiloto; `offline` indica que veio das respostas fixas, sem a IA. */
 export interface AssistantReply {
   text: string;
@@ -244,7 +250,8 @@ export async function queryGemini(
         systemInstruction,
         imageBase64,
         audioBase64,
-        stream: true
+        stream: true,
+        thinkingLevel: CHAT_THINKING_LEVEL
       })
     });
     if (apiRes.ok && isChatStream(apiRes)) {
@@ -372,7 +379,8 @@ ${rag.contextText ? `\nContexto relevante:\n${rag.contextText}` : ''}
         query,
         history: compactHistory,
         systemInstruction: voiceSystemPrompt,
-        maxOutputTokens: 2048
+        maxOutputTokens: 2048,
+        thinkingLevel: CHAT_THINKING_LEVEL
       })
     });
     if (apiRes.ok) {

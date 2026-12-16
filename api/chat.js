@@ -17,8 +17,16 @@ const MODELS = [
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
 
-// Níveis de raciocínio aceitos pela família Gemini 3.x (o 3.8 Flash não aceita "minimal")
+// Níveis de raciocínio (thinkingLevel). Só vão para os modelos em que a documentação do
+// Gemini confirma suporte; os demais da lista usam o próprio padrão. O 3.8 Flash não aceita "minimal".
 const THINKING_LEVELS = ['low', 'medium', 'high'];
+const ACCEPTS_THINKING_LEVEL = new Set(['gemini-3.8-flash', 'gemini-3.6-flash']);
+
+/** Payload do modelo, com o nível de raciocínio pedido quando ele o aceita. */
+function forModel(model, payload, thinkingLevel) {
+  if (!THINKING_LEVELS.includes(thinkingLevel) || !ACCEPTS_THINKING_LEVEL.has(model)) return payload;
+  return { ...payload, generationConfig: { ...payload.generationConfig, thinkingConfig: { thinkingLevel } } };
+}
 
 // Mantenha em sincronia com sanitizeOutput em src/lib/assistantBrain.ts
 const scrubContact = (text) => text
@@ -57,8 +65,7 @@ function buildPayload(body) {
     systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined,
     generationConfig: {
       temperature: 0.3,
-      maxOutputTokens: body.maxOutputTokens || 4096,
-      ...(THINKING_LEVELS.includes(body.thinkingLevel) ? { thinkingConfig: { thinkingLevel: body.thinkingLevel } } : {})
+      maxOutputTokens: body.maxOutputTokens || 4096
     },
     safetySettings: [
       { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
@@ -172,9 +179,9 @@ export default async function handler(req, res) {
     for (const model of MODELS) {
       try {
         if (body?.stream) {
-          if (await streamModel(model, payload, key, res)) return;
+          if (await streamModel(model, forModel(model, payload, body.thinkingLevel), key, res)) return;
         } else {
-          const text = await generateOnce(model, payload, key);
+          const text = await generateOnce(model, forModel(model, payload, body.thinkingLevel), key);
           if (text) return res.status(200).json({ success: true, text, model });
         }
       } catch (e) {

@@ -148,6 +148,21 @@ export function buildRAGIndex(knowledgeBase: Product[], customRules: CustomRule[
 }
 
 /**
+ * Peso de raridade (IDF suavizado) de cada palavra da pergunta: quanto menos
+ * trechos a contêm, maior o peso. Uma palavra presente em todos vale ~0,7;
+ * uma presente em um só, ~6 (com cerca de 800 trechos).
+ */
+function inverseDocFrequency(queryTokens: string[], tokenLists: string[][]): Map<string, number> {
+  const total = tokenLists.length;
+  const idf = new Map<string, number>();
+  for (const qToken of queryTokens) {
+    const docs = tokenLists.filter(tokens => tokens.some(t => t.includes(qToken))).length;
+    idf.set(qToken, Math.log(1 + total / (1 + docs)));
+  }
+  return idf;
+}
+
+/**
  * Realiza a recuperação RAG (Top-K) calculando score de relevância ponderado
  */
 export function retrieveRelevantContext(
@@ -166,24 +181,31 @@ export function retrieveRelevantContext(
   }
 
   const index = buildRAGIndex(knowledgeBase, customRules);
+  const tokenLists = index.map(chunk => chunk.tokens ?? tokenize(`${chunk.title} ${chunk.content} ${chunk.keywords.join(' ')}`));
+  const idf = inverseDocFrequency([...new Set(queryTokens)], tokenLists);
 
-  const scoredChunks = index.map(chunk => {
+  const scoredChunks = index.map((chunk, i) => {
     let score = 0;
-    const chunkTokens = chunk.tokens ?? tokenize(`${chunk.title} ${chunk.content} ${chunk.keywords.join(' ')}`);
+    const chunkTokens = tokenLists[i];
+    // Título e palavras-chave sem acento, como a pergunta ("migracao" casa com "Migração")
+    const title = tokenize(chunk.title).join(' ');
+    const keywords = chunk.keywords.map(k => tokenize(k).join(' '));
 
-    // Match exato de tokens
-    queryTokens.forEach(qToken => {
+    idf.forEach((rarity, qToken) => {
+      let tokenScore = 0;
       // Relevância no título (peso 5x)
-      if (chunk.title.toLowerCase().includes(qToken)) {
-        score += 5;
+      if (title.includes(qToken)) {
+        tokenScore += 5;
       }
       // Relevância nas palavras-chave (peso 4x)
-      if (chunk.keywords.some(k => k.toLowerCase().includes(qToken))) {
-        score += 4;
+      if (keywords.some(k => k.includes(qToken))) {
+        tokenScore += 4;
       }
       // Ocorrência no conteúdo (peso 1x por frequência)
-      const count = chunkTokens.filter(t => t === qToken || t.includes(qToken)).length;
-      score += Math.min(count, 5);
+      const count = chunkTokens.filter(t => t.includes(qToken)).length;
+      tokenScore += Math.min(count, 5);
+      // Palavra rara na base ("seupos") vale mais que palavra comum ("como")
+      score += tokenScore * rarity;
     });
 
     // Boost especial para regras customizadas e objeções diretas

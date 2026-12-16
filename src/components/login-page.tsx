@@ -24,8 +24,8 @@ const COPY: Record<Tab, { title: string; description: string }> = {
   },
 };
 
-/** O "S" de partículas, a peça de marca da tela de entrada. Em telas pequenas ele é reduzido. */
-const ParticleS: React.FC = () => (
+/** O emblema "·y" de partículas, a peça de marca da tela de entrada. Em telas pequenas ele é reduzido. */
+const ParticleEmblem: React.FC = () => (
   <div
     aria-hidden="true"
     className="pointer-events-none absolute left-1/2 top-1/2 h-[720px] w-[720px] -translate-x-1/2 -translate-y-1/2 scale-[0.32] sm:scale-[0.4] lg:scale-100"
@@ -36,7 +36,7 @@ const ParticleS: React.FC = () => (
 
 const BrandPanel: React.FC = () => (
   <aside className="relative h-56 shrink-0 overflow-hidden bg-gradient-to-br from-zinc-950 via-[#150d2a] to-[#0a0614] text-white sm:h-64 lg:h-auto lg:w-1/2">
-    <ParticleS />
+    <ParticleEmblem />
 
     <div className="relative z-10 hidden h-full flex-col justify-between p-12 lg:flex">
       <div className="flex items-center gap-3">

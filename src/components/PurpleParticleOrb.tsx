@@ -1,5 +1,9 @@
 import React, { useEffect, useRef } from "react";
 
+/** Traçado do "y" do emblema Syngular (o mesmo de public/favicon.svg). */
+const BRAND_Y_PATH =
+  'M12.5 10.5H16.2L18.8 17.8L21.4 10.5H25.1L20.6 21.2C19.6 23.6 18.3 25.2 16.7 26.1C15.2 27 13.3 27.2 11.2 26.8V23.7C12.4 23.9 13.4 23.8 14.2 23.4C15 22.9 15.6 22 16.1 20.7L12.5 10.5Z';
+
 interface PurpleParticleOrbProps {
   className?: string;
   particleCount?: number;
@@ -66,7 +70,7 @@ export const PurpleParticleOrb: React.FC<PurpleParticleOrbProps> = ({
       { core: "#818cf8", glow: "rgba(99, 102, 241, 0.40)" }, // Indigo 400
     ];
 
-    // 1. Gerar Matriz 3D Volumétrica do "S" com amostragem otimizada
+    // 1. Gerar Matriz 3D Volumétrica do emblema "·y" com amostragem otimizada
     const offCanvas = document.createElement("canvas");
     offCanvas.width = 460;
     offCanvas.height = 620;
@@ -75,11 +79,15 @@ export const PurpleParticleOrb: React.FC<PurpleParticleOrbProps> = ({
     const particles: Particle3D[] = [];
 
     if (offCtx) {
+      // Mesmo desenho do favicon (viewBox 32x32); o emblema ocupa x 4,8–25,1 e y 7,8–27,2
+      const glyph = new Path2D();
+      glyph.arc(8, 11, 3.2, 0, Math.PI * 2);
+      glyph.addPath(new Path2D(BRAND_Y_PATH));
+      const scale = 21;
+      offCtx.translate(offCanvas.width / 2 - 14.95 * scale, offCanvas.height / 2 - 17.5 * scale);
+      offCtx.scale(scale, scale);
       offCtx.fillStyle = "#ffffff";
-      offCtx.font = "900 560px 'Montserrat', 'Inter', 'Segoe UI', sans-serif";
-      offCtx.textAlign = "center";
-      offCtx.textBaseline = "middle";
-      offCtx.fillText("S", offCanvas.width / 2, offCanvas.height / 2 + 10);
+      offCtx.fill(glyph);
 
       const imgData = offCtx.getImageData(0, 0, offCanvas.width, offCanvas.height);
       const data = imgData.data;
@@ -116,7 +124,7 @@ export const PurpleParticleOrb: React.FC<PurpleParticleOrbProps> = ({
       }
     }
 
-    // 2. Halo Cósmico / Partículas Orbitais leves ao redor do S
+    // 2. Halo Cósmico / Partículas Orbitais leves ao redor do emblema
     const ambientCount = 180;
     const haloRadius = 340;
     for (let i = 0; i < ambientCount; i++) {

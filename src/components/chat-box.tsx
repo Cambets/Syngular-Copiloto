@@ -168,7 +168,8 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId }) => {
         setIsTyping(false);
         setMessages((prev) => prev.map((m) => (m.id === assistantMsg.id ? { ...m, text: streamedText } : m)));
       },
-      currentAudio?.dataUrl
+      currentAudio?.dataUrl,
+      currentUser?.department
     );
 
     setIsTyping(false);

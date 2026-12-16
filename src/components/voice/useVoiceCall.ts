@@ -1,6 +1,6 @@
 import { logger } from '../../lib/logger';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import type { Product, CustomRule } from '../../contexts/AppContext';
+import { useApp, type Product, type CustomRule } from '../../contexts/AppContext';
 import { queryGeminiVoiceTurn } from '../../lib/assistantBrain';
 import { GREETING } from './neuralVoice';
 import { playConnectChime, type CallState, type InteractionMode, type VoiceConversationTurn } from './types';
@@ -18,6 +18,8 @@ interface VoiceCallOptions {
 
 /** Estado e controle da conversa por voz: escuta, envio ao Copiloto, fala e controles da chamada. */
 export function useVoiceCall({ isOpen, onClose, knowledgeBase, customRules, geminiApiKey }: VoiceCallOptions) {
+  // Setor do usuário logado: calibra o nível técnico das respostas
+  const department = useApp().currentUser?.department;
   const [callState, setCallState] = useState<CallState>('idle');
   const [mode, setMode] = useState<InteractionMode>('hands-free');
   const [isMuted, setIsMuted] = useState(false);
@@ -78,7 +80,8 @@ export function useVoiceCall({ isOpen, onClose, knowledgeBase, customRules, gemi
         historyPayload,
         knowledgeBase,
         geminiApiKey,
-        customRules
+        customRules,
+        department
       );
 
       const cleanReply = response || 'Certo, compreendido. Pode me perguntar mais detalhes.';
@@ -118,7 +121,7 @@ export function useVoiceCall({ isOpen, onClose, knowledgeBase, customRules, gemi
         }
       });
     }
-  }, [geminiApiKey, knowledgeBase, customRules, speakText, stopSpeaking]);
+  }, [geminiApiKey, knowledgeBase, customRules, department, speakText, stopSpeaking]);
 
   // Inicialização estável do Reconhecimento de Fala (STT Local)
   useEffect(() => {

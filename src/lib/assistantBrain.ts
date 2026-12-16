@@ -3,9 +3,10 @@ import { getJornadaSynplesPromptContext } from '../data/syngularOperationalKB';
 import { retrieveRelevantContext } from './ragEngine';
 import { ACADEMY_BRAND_RULE, waitForAcademy } from './academyKB';
 import { isChatStream, readChatStream } from './chatStream';
+import { audienceContext } from './audience';
 import { logger } from './logger';
 
-function getSystemPrompt(knowledgeBase: Product[], customRules: CustomRule[] = [], ragContext: string = ''): string {
+function getSystemPrompt(knowledgeBase: Product[], customRules: CustomRule[] = [], ragContext: string = '', department?: string): string {
   return `
 Você é o Copiloto Comercial, Estratégico e de Suporte Técnico Nível 2 (N2) da SYNGULAR (Autoridade Certificadora Syngular ID e ecossistema de soluções Certifica+).
 Você atende colaboradores, parceiros, franqueados, Agentes de Registro (ARs), Pontos de Atendimento (PAs), consultores comerciais, contadores e analistas de suporte técnico interno.
@@ -57,6 +58,7 @@ ${customRules.map((r, i) => `${i + 1}. ${r.rule}`).join('\n')}
 • Frases curtas, uma ideia por frase.
 • Se a pessoa usar termos técnicos com naturalidade (fala em CST, tag do XML, schema), acompanhe o nível dela.
 • Simplificar não é perder precisão: nomes de menus, campos, códigos e valores continuam exatos.
+${audienceContext(department)}
 
 =========================================================================
 🎯 PERSONA: COLEGA DE TRABALHO SUPER INTELIGENTE & PARCEIRO DE TIME
@@ -240,11 +242,13 @@ export async function queryGemini(
   imageBase64?: string,
   customRules?: CustomRule[],
   onChunk?: (textSoFar: string) => void,
-  audioBase64?: string
+  audioBase64?: string,
+  /** Setor do usuário logado, para calibrar o nível técnico */
+  department?: string
 ): Promise<AssistantReply> {
   await waitForAcademy();
   const rag = retrieveRelevantContext(query, knowledgeBase, customRules, 5);
-  const systemInstruction = getSystemPrompt(knowledgeBase, customRules, rag.contextText);
+  const systemInstruction = getSystemPrompt(knowledgeBase, customRules, rag.contextText, department);
   const userText = query || (
     audioBase64 
       ? 'Ouça com atenção o áudio anexo do cliente. Transcreva resumidamente a dúvida/problema e forneça a resposta e orientação completa para resolvermos com ele.' 
@@ -362,13 +366,14 @@ export async function queryGeminiVoiceTurn(
   lastTurnHistory: { role: 'user' | 'model'; parts: string }[],
   knowledgeBase: Product[],
   _apiKey?: string,
-  customRules?: CustomRule[]
+  customRules?: CustomRule[],
+  department?: string
 ): Promise<string> {
   await waitForAcademy();
   const rag = retrieveRelevantContext(query, knowledgeBase, customRules, 2);
   const voiceSystemPrompt = `Você é o SynCop, especialista sênior e parceiro de equipe da SYNGULAR, conversando por ligação de voz direta com um colega de trabalho.
 REGRAS CRÍTICAS PARA CONVERSA DE VOZ:
-- Fale em linguagem simples, para quem não é da área técnica: evite siglas e jargão; se precisar de um termo técnico, explique-o em poucas palavras.
+- Fale em linguagem simples, para quem não é da área técnica: evite siglas e jargão; se precisar de um termo técnico, explique-o em poucas palavras.${audienceContext(department)}
 - Responda de forma completa, inteligente e resolutiva. NUNCA limite ou corte artificialmente sua resposta: se a pergunta exigir explicação técnica, passos no ERP, regras fiscais ou detalhes comerciais, forneça toda a instrução necessária com riqueza de detalhes.
 - Desenvolva o raciocínio com clareza e conclua todas as frases até o ponto final. NUNCA pare no meio de uma ideia.
 - NUNCA use marcadores de texto (nada de asteriscos, negrito, numeração, listas, tópicos ou emojis).

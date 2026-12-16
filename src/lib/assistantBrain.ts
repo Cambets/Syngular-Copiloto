@@ -2,6 +2,7 @@ import type { Product, CustomRule } from '../contexts/AppContext';
 import { getJornadaSynplesPromptContext } from '../data/syngularOperationalKB';
 import { retrieveRelevantContext } from './ragEngine';
 import { ACADEMY_BRAND_RULE, waitForAcademy } from './academyKB';
+import { isChatStream, readChatStream } from './chatStream';
 import { logger } from './logger';
 
 function getSystemPrompt(knowledgeBase: Product[], customRules: CustomRule[] = [], ragContext: string = ''): string {
@@ -242,10 +243,15 @@ export async function queryGemini(
         history,
         systemInstruction,
         imageBase64,
-        audioBase64
+        audioBase64,
+        stream: true
       })
     });
-    if (apiRes.ok) {
+    if (apiRes.ok && isChatStream(apiRes)) {
+      // Texto aparece conforme o modelo escreve
+      const streamed = await readChatStream(apiRes, (soFar) => onChunk?.(sanitizeOutput(soFar)));
+      if (streamed.trim()) return { text: sanitizeOutput(streamed), offline: false };
+    } else if (apiRes.ok) {
       const data = await apiRes.json();
       if (data.success && data.text) {
         if (onChunk) onChunk(sanitizeOutput(data.text));

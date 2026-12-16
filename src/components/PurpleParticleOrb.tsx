@@ -3,6 +3,7 @@ import {
   ASSEMBLE_SECONDS,
   DOT_CENTER,
   MAX_DELAY_SECONDS,
+  REPEL,
   buildEmblemParticles,
   dotPulse,
   easeOutCubic,
@@ -29,8 +30,8 @@ interface ProjectedParticle {
 
 /**
  * Emblema "·y" de partículas da tela de entrada: monta-se na abertura, o
- * pontinho pulsa, uma faixa de brilho passa de tempos em tempos e o conjunto
- * inclina com o mouse. Com "reduzir movimento" ativo, aparece já montado e parado.
+ * pontinho pulsa, uma faixa de brilho passa de tempos em tempos e as partículas
+ * fogem do ponteiro e voltam ao lugar. Com "reduzir movimento" ativo, aparece já montado e parado.
  */
 export const PurpleParticleOrb: React.FC<PurpleParticleOrbProps> = ({
   className = "",
@@ -71,22 +72,34 @@ export const PurpleParticleOrb: React.FC<PurpleParticleOrbProps> = ({
       glowAlpha: 0,
     }));
 
-    let rotX = 0;
-    let rotY = 0;
-    let targetRotX = 0;
-    let targetRotY = 0;
+    // Ponteiro em coordenadas do canvas (null fora dele) e, por partícula,
+    // o deslocamento (px) e a velocidade (px/s) causados pela repulsão
+    let pointer: { x: number; y: number } | null = null;
+    const offX = new Float32Array(particles.length);
+    const offY = new Float32Array(particles.length);
+    const velX = new Float32Array(particles.length);
+    const velY = new Float32Array(particles.length);
 
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!interactive) return;
+    const handlePointerMove = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
-      const clientX = e.clientX - rect.left - width / 2;
-      const clientY = e.clientY - rect.top - height / 2;
-      targetRotY = (clientX / width) * 0.55;
-      targetRotX = -(clientY / height) * 0.55;
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const inside = x >= 0 && y >= 0 && x <= rect.width && y <= rect.height;
+      pointer = inside ? { x: x * (width / rect.width), y: y * (height / rect.height) } : null;
+    };
+    // No toque, o "dedo" some ao soltar; no mouse, ao sair da janela
+    const handlePointerUp = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") pointer = null;
+    };
+    const clearPointer = () => {
+      pointer = null;
     };
 
     if (interactive) {
-      window.addEventListener("mousemove", handleMouseMove, { passive: true });
+      window.addEventListener("pointermove", handlePointerMove, { passive: true });
+      window.addEventListener("pointerup", handlePointerUp, { passive: true });
+      document.documentElement.addEventListener("pointerleave", clearPointer);
+      window.addEventListener("blur", clearPointer);
     }
 
     const startedAt = performance.now();
@@ -120,11 +133,10 @@ export const PurpleParticleOrb: React.FC<PurpleParticleOrbProps> = ({
       ctx.arc(centerX, centerY, 420, 0, Math.PI * 2);
       ctx.fill();
 
-      // Interpolação física ultra-suave (Lerp com velocidade consistente)
-      const lerpFactor = Math.min(delta * 4.5, 0.15);
-      const drift = reducedMotion ? 0 : 1;
-      rotX += (targetRotX - rotX) * lerpFactor + Math.sin(time * 0.8) * 0.0006 * drift;
-      rotY += (targetRotY - rotY) * lerpFactor + Math.cos(time * 0.6) * 0.0012 * drift;
+      // Balanço lento e pequeno: o emblema fica quase parado
+      const sway = reducedMotion ? 0 : 1;
+      const rotX = Math.sin(time * 0.35) * 0.025 * sway;
+      const rotY = Math.cos(time * 0.28) * 0.04 * sway;
 
       const cosX = Math.cos(rotX);
       const sinX = Math.sin(rotX);
@@ -141,7 +153,7 @@ export const PurpleParticleOrb: React.FC<PurpleParticleOrbProps> = ({
         const appear = 0.15 + 0.85 * progress;
 
         // Onda de respiração orgânica
-        const wave = reducedMotion ? 0 : Math.sin(time * p.waveSpeed + p.waveOffset) * (p.isLetter ? 3.0 : 6.0);
+        const wave = reducedMotion ? 0 : Math.sin(time * p.waveSpeed + p.waveOffset) * (p.isLetter ? 1.5 : 6.0);
         let curX = p.startX + (p.origX - p.startX) * progress;
         let curY = p.startY + (p.origY - p.startY) * progress + wave;
         const curZ = p.startZ + (p.origZ - p.startZ) * progress;
@@ -166,6 +178,26 @@ export const PurpleParticleOrb: React.FC<PurpleParticleOrbProps> = ({
 
         proj.projX = centerX + x1 * scale;
         proj.projY = centerY + y2 * scale;
+
+        // Repulsão: o ponteiro empurra, a mola amortecida traz de volta
+        let ax = -REPEL.spring * offX[i] - REPEL.damping * velX[i];
+        let ay = -REPEL.spring * offY[i] - REPEL.damping * velY[i];
+        if (pointer) {
+          const dx = proj.projX + offX[i] - pointer.x;
+          const dy = proj.projY + offY[i] - pointer.y;
+          const dist = Math.hypot(dx, dy) || 0.001;
+          if (dist < REPEL.radius) {
+            const push = REPEL.force * (1 - dist / REPEL.radius) ** 2;
+            ax += (dx / dist) * push;
+            ay += (dy / dist) * push;
+          }
+        }
+        velX[i] += ax * delta;
+        velY[i] += ay * delta;
+        offX[i] += velX[i] * delta;
+        offY[i] += velY[i] * delta;
+        proj.projX += offX[i];
+        proj.projY += offY[i];
         proj.size = Math.max(0.8, p.size * scale) * (1 + shine * 0.3 + dotGlow * 0.25);
         proj.glowSize = proj.size * (p.isLetter ? 2.8 : 2.2);
         proj.color = shine > 0.85 ? "#ffffff" : p.color;
@@ -206,7 +238,10 @@ export const PurpleParticleOrb: React.FC<PurpleParticleOrbProps> = ({
     return () => {
       window.removeEventListener("resize", handleResize);
       if (interactive) {
-        window.removeEventListener("mousemove", handleMouseMove);
+        window.removeEventListener("pointermove", handlePointerMove);
+        window.removeEventListener("pointerup", handlePointerUp);
+        document.documentElement.removeEventListener("pointerleave", clearPointer);
+        window.removeEventListener("blur", clearPointer);
       }
       cancelAnimationFrame(animationFrameId);
     };

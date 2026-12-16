@@ -151,6 +151,12 @@ export function buildEmblemParticles(): Particle3D[] {
   return [...letter, ...halo];
 }
 
+/**
+ * Repulsão pelo ponteiro: dentro de `radius` (px) a partícula é empurrada com até
+ * `force` px/s²; uma mola (`spring`) amortecida (`damping`) a traz de volta ao lugar.
+ */
+export const REPEL = { radius: 110, force: 6000, spring: 60, damping: 11 };
+
 /** Batimento do pontinho: 0 quase sempre, sobe a 1 num pulso curto a cada ~2,8 s. */
 export const dotPulse = (time: number) => Math.pow((Math.sin(time * 2.25) + 1) / 2, 6);
 

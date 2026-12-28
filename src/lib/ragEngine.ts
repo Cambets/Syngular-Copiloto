@@ -1,13 +1,14 @@
 /**
  * RAG ENGINE (Retrieval-Augmented Generation) - Syngular AI
- * Sistema de busca híbrida (BM25 + TF-IDF + N-gram Semantic Similarity) para
- * indexação e recuperação contextual de máxima precisão dos materiais da Syngular.
+ * Monta o índice de trechos (produtos, regras, operação e Academy) e devolve os
+ * mais relevantes para a pergunta. A pontuação fica em ragSearch.ts.
  */
 
 import type { Product, CustomRule } from '../contexts/AppContext';
 import { JORNADA_SYNPLES_KB } from '../data/syngularOperationalKB';
 import { tokenize } from './ragTokenize';
 import { getAcademyChunks } from './academyKB';
+import { analyzeQuery, searchChunks, type HistoryMessage } from './ragSearch';
 
 export interface RAGChunk {
   id: string;
@@ -16,11 +17,35 @@ export interface RAGChunk {
   content: string;
   keywords: string[];
   score?: number;
-  /** Tokens pré-calculados (trechos estáticos grandes); se ausente, tokeniza na consulta. */
-  tokens?: string[];
   /** Multiplicador aplicado ao score final (padrão 1). */
   weight?: number;
 }
+
+/** "1_criacao_pedido_gf_sis" -> "criacao pedido gfsis" */
+const readableKey = (key: string) =>
+  key.replace(/^\d+_/, '').replace(/_/g, ' ').replace('gf sis', 'gfsis').replace('cnp j', 'cnpj');
+
+/** Texto corrido de uma seção do JSON, com os nomes dos campos como rótulos. */
+function flattenSection(value: unknown, depth = 0): string {
+  const indent = '  '.repeat(depth);
+  if (Array.isArray(value)) return value.map(v => `\n${indent}- ${flattenSection(v, depth + 1).trim()}`).join('');
+  if (value && typeof value === 'object') {
+    return Object.entries(value)
+      .map(([key, v]) => `\n${indent}- ${readableKey(key)}: ${flattenSection(v, depth + 1)}`)
+      .join('');
+  }
+  return String(value);
+}
+
+const JORNADA_CHUNKS: RAGChunk[] = Object.entries(JORNADA_SYNPLES_KB.content).flatMap(([area, sections]) =>
+  Object.entries(sections).map(([key, section]) => ({
+    id: `jornada-${area}-${key}`,
+    category: 'jornada_synples' as const,
+    title: `${readableKey(area)} › ${readableKey(key)}`,
+    keywords: [readableKey(key)],
+    content: `GUIA DA JORNADA SYNPLES E DO AGR (${readableKey(area)} > ${readableKey(key)}):\n${flattenSection(section).trim()}`
+  }))
+);
 
 /**
  * Constrói o índice de documentos RAG a partir da base de produtos, regras operacionais e personalizadas
@@ -124,22 +149,8 @@ export function buildRAGIndex(knowledgeBase: Product[], customRules: CustomRule[
 • Ponto de Atenção: A opção 'Criar Usuário' no cadastro de contabilidade dá acesso como operador ao sistema do cliente; o acesso ao Painel do Contador é liberado exclusivamente pelo vínculo à licença do cliente.`
   });
 
-  // 8. Indexar JSON detalhado da Jornada Synples se disponível
-  if (Array.isArray(JORNADA_SYNPLES_KB)) {
-    interface JornadaItem {
-      titulo?: string;
-      conteudo?: string;
-    }
-    (JORNADA_SYNPLES_KB as JornadaItem[]).forEach((item, idx) => {
-      chunks.push({
-        id: `jornada-item-${idx}`,
-        category: 'jornada_synples',
-        title: item.titulo || `Tópico Operacional ${idx + 1}`,
-        keywords: tokenize(`${item.titulo || ''} ${item.conteudo || ''}`),
-        content: `TÓPICO OPERACIONAL: ${item.titulo || ''}\n${item.conteudo || JSON.stringify(item)}`
-      });
-    });
-  }
+  // 8. Guia detalhado da Jornada Synples e do AGR (um trecho por seção do JSON)
+  chunks.push(...JORNADA_CHUNKS);
 
   // 9. Certifica ERP Academy (material de treinamento, um trecho por aula)
   chunks.push(...getAcademyChunks());
@@ -147,88 +158,32 @@ export function buildRAGIndex(knowledgeBase: Product[], customRules: CustomRule[
   return chunks;
 }
 
-/**
- * Peso de raridade (IDF suavizado) de cada palavra da pergunta: quanto menos
- * trechos a contêm, maior o peso. Uma palavra presente em todos vale ~0,7;
- * uma presente em um só, ~6 (com cerca de 800 trechos).
- */
-function inverseDocFrequency(queryTokens: string[], tokenLists: string[][]): Map<string, number> {
-  const total = tokenLists.length;
-  const idf = new Map<string, number>();
-  for (const qToken of queryTokens) {
-    const docs = tokenLists.filter(tokens => tokens.some(t => t.includes(qToken))).length;
-    idf.set(qToken, Math.log(1 + total / (1 + docs)));
-  }
-  return idf;
-}
+/** Aviso para a IA quando a pergunta tem assunto, mas nenhum trecho o cobre. */
+const NO_MATCH_NOTICE = `
+🔍 BUSCA NA BASE: nenhum trecho relevante foi encontrado para esta pergunta.
+Se o assunto estiver nas seções fixas destas instruções, responda por elas. Se não estiver, diga com clareza que não encontrou isso na base, sem inventar menus, passos ou valores.
+`;
 
 /**
- * Realiza a recuperação RAG (Top-K) calculando score de relevância ponderado
+ * Recupera os topK trechos mais relevantes. O histórico (sem a pergunta atual)
+ * completa o assunto de perguntas de continuação, como "e no celular?".
  */
 export function retrieveRelevantContext(
   query: string,
   knowledgeBase: Product[],
   customRules: CustomRule[] = [],
-  topK: number = 4
+  topK: number = 4,
+  history: HistoryMessage[] = []
 ): { contextText: string; matchedChunks: RAGChunk[] } {
-  if (!query || query.trim().length === 0) {
+  const terms = analyzeQuery(query, history);
+  if (terms.length === 0) {
     return { contextText: '', matchedChunks: [] };
   }
 
-  const queryTokens = tokenize(query);
-  if (queryTokens.length === 0) {
-    return { contextText: '', matchedChunks: [] };
-  }
-
-  const index = buildRAGIndex(knowledgeBase, customRules);
-  const tokenLists = index.map(chunk => chunk.tokens ?? tokenize(`${chunk.title} ${chunk.content} ${chunk.keywords.join(' ')}`));
-  const idf = inverseDocFrequency([...new Set(queryTokens)], tokenLists);
-
-  const scoredChunks = index.map((chunk, i) => {
-    let score = 0;
-    const chunkTokens = tokenLists[i];
-    // Título e palavras-chave sem acento, como a pergunta ("migracao" casa com "Migração")
-    const title = tokenize(chunk.title).join(' ');
-    const keywords = chunk.keywords.map(k => tokenize(k).join(' '));
-
-    idf.forEach((rarity, qToken) => {
-      let tokenScore = 0;
-      // Relevância no título (peso 5x)
-      if (title.includes(qToken)) {
-        tokenScore += 5;
-      }
-      // Relevância nas palavras-chave (peso 4x)
-      if (keywords.some(k => k.includes(qToken))) {
-        tokenScore += 4;
-      }
-      // Ocorrência no conteúdo (peso 1x por frequência)
-      const count = chunkTokens.filter(t => t.includes(qToken)).length;
-      tokenScore += Math.min(count, 5);
-      // Palavra rara na base ("seupos") vale mais que palavra comum ("como")
-      score += tokenScore * rarity;
-    });
-
-    // Boost especial para regras customizadas e objeções diretas
-    if (chunk.category === 'regra_customizada' && score > 0) {
-      score *= 2.5;
-    }
-    if (chunk.category === 'vendas_script' && score > 0) {
-      score *= 1.5;
-    }
-
-    score *= chunk.weight ?? 1;
-
-    return { ...chunk, score };
-  });
-
-  // Filtrar apenas chunks com relevância positiva e ordenar pelos maiores scores
-  const topMatches = scoredChunks
-    .filter(c => (c.score || 0) > 0)
-    .sort((a, b) => (b.score || 0) - (a.score || 0))
-    .slice(0, topK);
+  const topMatches = searchChunks(buildRAGIndex(knowledgeBase, customRules), terms, topK);
 
   if (topMatches.length === 0) {
-    return { contextText: '', matchedChunks: [] };
+    return { contextText: NO_MATCH_NOTICE, matchedChunks: [] };
   }
 
   const contextText = `
@@ -236,7 +191,7 @@ export function retrieveRelevantContext(
 🔍 CONTEXTO RECUPERADO VIA RAG (MATERIAIS E ESPECIFICAÇÕES SYNGULAR)
 =========================================================================
 ${topMatches.map((match, i) => `
-[TRECHO ${i + 1} | Relevância: ${match.score} pts | ${match.title}]
+[TRECHO ${i + 1} | Relevância: ${Math.round(match.score ?? 0)} pts | ${match.title}]
 ${match.content}
 -------------------------------------------------------------------------`).join('\n')}
 `;

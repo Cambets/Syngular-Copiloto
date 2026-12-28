@@ -150,7 +150,8 @@ export const ChatBox: React.FC<ChatBoxProps> = ({ activeSessionId }) => {
     setMessages([...snapshot, assistantMsg]);
     setIsTyping(true);
 
-    const apiHistory = snapshot.map((msg) => ({
+    // Só as mensagens anteriores: a pergunta atual vai à parte
+    const apiHistory = messages.map((msg) => ({
       role: (msg.sender === 'user' ? 'user' : 'model') as 'user' | 'model',
       parts: msg.text,
     }));

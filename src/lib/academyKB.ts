@@ -4,11 +4,10 @@
  * O material vem do treinamento do fornecedor da plataforma (marca Avante);
  * para o time e para o cliente o produto é sempre Certifica ERP. O .md é
  * carregado sob demanda (chunk separado) e quebrado em um trecho RAG por
- * aula/seção, com tokens pré-calculados para não re-tokenizar 440 KB a cada
- * pergunta.
+ * aula/seção. Os trechos são sempre os mesmos objetos, para a busca
+ * (ragSearch.ts) indexar os 440 KB uma vez só.
  */
 import type { RAGChunk } from './ragEngine';
-import { tokenize } from './ragTokenize';
 import { logger } from './logger';
 
 export type AcademyCoverage = 'detalhado' | 'condensado' | 'somente_video' | 'registro' | 'nao_recuperado';
@@ -95,7 +94,6 @@ function toChunk(entry: AcademyEntry, idx: number): RAGChunk {
     title,
     content,
     keywords,
-    tokens: tokenize(`${title} ${content} ${keywords.join(' ')}`),
     weight: coverageWeight(entry.coverage),
   };
 }

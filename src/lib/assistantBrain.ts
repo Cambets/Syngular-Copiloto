@@ -4,6 +4,7 @@ import { retrieveRelevantContext } from './ragEngine';
 import { ACADEMY_BRAND_RULE, waitForAcademy } from './academyKB';
 import { isChatStream, readChatStream } from './chatStream';
 import { audienceContext } from './audience';
+import { searchTextFor } from './attachmentSearch';
 import { logger } from './logger';
 
 function getSystemPrompt(knowledgeBase: Product[], customRules: CustomRule[] = [], ragContext: string = '', department?: string): string {
@@ -246,8 +247,8 @@ export async function queryGemini(
   /** Setor do usuário logado, para calibrar o nível técnico */
   department?: string
 ): Promise<AssistantReply> {
-  await waitForAcademy();
-  const rag = retrieveRelevantContext(query, knowledgeBase, customRules, 5);
+  const [searchText] = await Promise.all([searchTextFor(query, imageBase64, audioBase64), waitForAcademy()]);
+  const rag = retrieveRelevantContext(searchText, knowledgeBase, customRules, 5, history);
   const systemInstruction = getSystemPrompt(knowledgeBase, customRules, rag.contextText, department);
   const userText = query || (
     audioBase64 
@@ -370,7 +371,7 @@ export async function queryGeminiVoiceTurn(
   department?: string
 ): Promise<string> {
   await waitForAcademy();
-  const rag = retrieveRelevantContext(query, knowledgeBase, customRules, 2);
+  const rag = retrieveRelevantContext(query, knowledgeBase, customRules, 2, lastTurnHistory);
   const voiceSystemPrompt = `Você é o SynCop, especialista sênior e parceiro de equipe da SYNGULAR, conversando por ligação de voz direta com um colega de trabalho.
 REGRAS CRÍTICAS PARA CONVERSA DE VOZ:
 - Fale em linguagem simples, para quem não é da área técnica: evite siglas e jargão; se precisar de um termo técnico, explique-o em poucas palavras.${audienceContext(department)}

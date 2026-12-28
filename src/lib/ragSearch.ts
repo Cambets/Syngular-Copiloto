@@ -28,6 +28,11 @@ const PREVIOUS_QUESTION_WEIGHT = 0.6;
 const SYNONYM_WEIGHT = 0.6;
 /** Parte mínima do assunto da pergunta que um trecho precisa cobrir para ser enviado. */
 const MIN_COVERAGE = 0.4;
+/**
+ * Pergunta longa: basta cobrir a parte equivalente a este número de palavras. Sem isso,
+ * quanto mais o cliente explica o caso, menos trechos passam no filtro.
+ */
+const MAX_TERMS_TO_COVER = 6;
 /** Teto da raridade no cálculo da cobertura: uma palavra desconhecida não anula as demais. */
 const MAX_IMPORTANCE = 3.5;
 /** Pergunta que se apoia na anterior: "e no celular?", "como faço isso?". */
@@ -129,7 +134,7 @@ export function searchChunks(chunks: RAGChunk[], queryTerms: QueryTerm[], topK: 
     const variants = [{ term: known, factor: 1 }, ...synonymsOf(known).map(term => ({ term, factor: SYNONYM_WEIGHT }))];
     return { variants, weight, importance: weight * Math.min(rarity(known), MAX_IMPORTANCE) };
   });
-  const totalImportance = terms.reduce((sum, t) => sum + t.importance, 0);
+  const totalImportance = terms.reduce((sum, t) => sum + t.importance, 0) * Math.min(1, MAX_TERMS_TO_COVER / terms.length);
   const sales = isSalesQuestion(queryTerms.map(t => stem(t.word)));
 
   const scored = chunks.map((chunk, i) => {
@@ -146,7 +151,7 @@ export function searchChunks(chunks: RAGChunk[], queryTerms: QueryTerm[], topK: 
       score += best * weight;
       covered += importance * bestFactor;
     }
-    const coverage = totalImportance > 0 ? covered / totalImportance : 0;
+    const coverage = totalImportance > 0 ? Math.min(1, covered / totalImportance) : 0;
     // Trecho que cobre o assunto inteiro vence o que repete muito uma palavra só
     score *= coverage * (chunk.weight ?? 1);
     if (chunk.category === 'regra_customizada') score *= 2.5;

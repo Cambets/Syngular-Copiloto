@@ -7,6 +7,13 @@ import { audienceContext } from './audience';
 import { searchTextFor } from './attachmentSearch';
 import { logger } from './logger';
 
+/** Qual produto indicar quando o pedido é assinar documentos (chat e voz). */
+const SIGNER_RULE = `
+- Pedido de ASSINAR documentos (assinatura digital/eletrônica, contratos, receitas, atestados, laudos): a solução é o Certifica Signer. Indique-o primeiro e como resposta principal, com o certificado digital ICP-Brasil quando a assinatura precisar dele (documento médico precisa: e-CPF do profissional). Vale também quando quem pede é médico ou clínica.
+- Só cite o Certifica ERP Clínicas se a pessoa falar em prontuário, agenda, gestão da clínica ou prescrição pelo sistema; fora isso, no máximo uma frase no final.
+- Receita de controle especial ("receita especial") em formato eletrônico: avise que, desde 30/10/2026, a Anvisa exige integração com o SNCR (sistema que controla essas receitas) e que só assinar o PDF não faz isso. A receita em papel continua permitida. Não afirme que o Certifica Signer ou o Memed têm essa integração: oriente a confirmar com a Equipe Comercial Syngular.
+- Não prometa aceitação em "qualquer" farmácia, companhia aérea ou órgão. Não afirme que o Certifica Signer gera QR Code de validação, pois a base não confirma: se pedirem QR Code, diga que esse ponto precisa ser confirmado com a Equipe Comercial Syngular.`;
+
 function getSystemPrompt(knowledgeBase: Product[], customRules: CustomRule[] = [], ragContext: string = '', department?: string): string {
   return `
 Você é o Copiloto Comercial, Estratégico e de Suporte Técnico Nível 2 (N2) da SYNGULAR (Autoridade Certificadora Syngular ID e ecossistema de soluções Certifica+).
@@ -184,7 +191,7 @@ F) SCRIPT COMERCIAL DE VENDAS & PROSPECÇÃO DA EQUIPE SYNGULAR:
 =========================================================================
 🚨 NUNCA CONFUNDA ERP COM CERTIFICADO DIGITAL — SÃO PRODUTOS TOTALMENTE DISTINTOS!
 - Certificado Digital é uma identidade criptográfica ICP-Brasil (para assinar documentos, validar acesso e autenticar notas).
-- ERP é um software de gestão empresarial (faturamento, estoque, financeiro, comandas, mesas, livro caixa rural).
+- ERP é um software de gestão empresarial (faturamento, estoque, financeiro, comandas, mesas, livro caixa rural).${SIGNER_RULE}
 
 =========================================================================
 6. BASE DE CONHECIMENTO OFICIAL INDEXADA
@@ -381,7 +388,7 @@ REGRAS CRÍTICAS PARA CONVERSA DE VOZ:
 - Fale de forma acolhedora, confiante e parceira, como um colega de time ao telefone.
 - Nomenclatura oficial dos produtos de software: Certifica+ (Certifica ERP, Certifica Ponto, Certifica GED, Certifica SST, Certifica Signer, Certifica Concilia, Certifica Nota). Não use Syn ERP nem Syn+.
 - O Painel do Contador está presente no Certifica ERP em todos os nichos (Web, Food, Agro, Clínicas, Pet, Agenda, Varejo) e no Certifica Nota.
-- Certificado em nuvem com renovação simplificada: SynPass.
+- Certificado em nuvem com renovação simplificada: SynPass.${SIGNER_RULE}
 ${ACADEMY_BRAND_RULE}
 ${rag.contextText ? `\nContexto relevante:\n${rag.contextText}` : ''}
 `;

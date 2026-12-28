@@ -306,11 +306,12 @@ const defaultProducts: Product[] = [
     id: 'certifica-signer',
     name: 'Certifica Signer (Assinaturas Digitais)',
     category: 'Certifica+',
-    description: 'Plataforma completa para assinatura eletrônica e digital de documentos com validade jurídica nacional (MP 2.200-2). Assinatura híbrida (com ou sem certificado ICP-Brasil), múltiplos signatários simultâneos ou sequenciais, assinatura em lote, geolocalização do signatário, carimbo do tempo e trilha de auditoria completa.',
+    description: 'Plataforma completa para assinatura eletrônica e digital de documentos com validade jurídica nacional (MP 2.200-2). Assinatura híbrida (com ou sem certificado ICP-Brasil), múltiplos signatários simultâneos ou sequenciais, assinatura em lote, geolocalização do signatário, carimbo do tempo e trilha de auditoria completa. É a indicação principal para quem precisa ASSINAR documentos, inclusive profissionais de saúde que assinam receitas, atestados, laudos e outros documentos médicos (nesse caso, com certificado digital ICP-Brasil e-CPF).',
     pitch: 'Assine contratos e documentos com validade jurídica, múltiplos signatários e trilha de auditoria.',
-    keywords: ['signer', 'certifica signer', 'assinatura eletronica', 'assinatura digital', 'mp 2200', 'contratos', 'lote', 'geolocalizacao'],
+    keywords: ['signer', 'certifica signer', 'assinatura eletronica', 'assinatura digital', 'mp 2200', 'contratos', 'lote', 'geolocalizacao', 'assinar', 'receita', 'atestado', 'laudo', 'documentos medicos', 'medico', 'farmacia'],
     objections: [
-      { question: 'Os documentos assinados têm validade jurídica?', answer: 'Sim, validade jurídica plena em todo o território nacional conforme a MP 2.200-2 e trilha de auditoria auditável.' }
+      { question: 'Os documentos assinados têm validade jurídica?', answer: 'Sim, validade jurídica plena em todo o território nacional conforme a MP 2.200-2 e trilha de auditoria auditável.' },
+      { question: 'Sou médico e preciso assinar receitas, atestados e documentos médicos. Qual solução?', answer: 'Certifica Signer com certificado digital ICP-Brasil (e-CPF). O Certifica ERP Clínicas só entra se a pessoa também quiser prontuário, agenda ou um prescritor. Atenção: receita de controle especial emitida em formato eletrônico precisa estar integrada ao SNCR, o sistema da Anvisa, desde 30/10/2026; só assinar o PDF não faz essa integração. A receita em papel continua permitida.' }
     ]
   },
   {

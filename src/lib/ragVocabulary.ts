@@ -23,6 +23,7 @@ const SYNONYM_GROUPS: string[][] = [
   ['retirada', 'sangria'],
   ['biometria', 'biometrica', 'biometrico'],
   ['synpass', 'syn', 'pass'],
+  ['assinar', 'assina', 'assinado', 'assinatura', 'assinador', 'signer'],
 ];
 
 /** Palavras comuns que não dizem o assunto da pergunta. */
@@ -35,6 +36,7 @@ const STOPWORDS = new Set(tokenize(`
   fazer faco faz feito fiz quero queria preciso precisa consigo consegue posso pode podemos devo deve
   ola bom boa dia tarde noite oi obrigado obrigada favor ajuda ajudar explica explicar saber sobre
   funciona funcionar funcionou acontece aconteceu outro outra passo resolver resolvo
+  sei dizer seja sejam afins etc
 `));
 
 /** Palavras que indicam conversa de venda (preço, objeção, concorrência). */

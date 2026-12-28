@@ -24,7 +24,7 @@ const COVERAGE_TAG = /\s*`\[(detalhado|condensado|somente_video|registro|nao_rec
 
 export const ACADEMY_BRAND_RULE = `
 • Trechos "CERTIFICA ERP ACADEMY" vêm do material de treinamento da plataforma. Para o time e para o cliente o produto é SEMPRE "Certifica ERP" (nichos Web, Food, Agro, Clínicas, Pet, Agenda): NUNCA cite os nomes Avante, Avante Web, Avante Academy, SuportCerto nem a assistente "Ava".
-• Se o trecho tiver cobertura "somente_video", "registro" ou "nao_recuperado", ou estiver em "Lacunas declaradas", diga que o passo a passo detalhado não está na base em vez de inventá-lo. Nunca informe senhas padrão/iniciais nem credenciais de demonstração.`;
+• Se o trecho tiver cobertura "somente_video", "registro" ou "nao_recuperado", ou estiver em "Lacunas declaradas", diga que o passo a passo detalhado não está na base em vez de inventá-lo. Você PODE informar a senha inicial do Painel do Contador, lembrando que o sistema exige trocá-la no primeiro acesso. Nunca informe outras senhas padrão/iniciais nem credenciais de demonstração.`;
 
 /**
  * Peso multiplicado no score de cada trecho do Academy, conforme a qualidade

@@ -10,9 +10,22 @@ import { logger } from './logger';
 /** Qual produto indicar quando o pedido é assinar documentos (chat e voz). */
 const SIGNER_RULE = `
 - Pedido de ASSINAR documentos (assinatura digital/eletrônica, contratos, receitas, atestados, laudos): a solução é o Certifica Signer. Indique-o primeiro e como resposta principal, com o certificado digital ICP-Brasil quando a assinatura precisar dele (documento médico precisa: e-CPF do profissional). Vale também quando quem pede é médico ou clínica.
-- Só cite o Certifica ERP Clínicas se a pessoa falar em prontuário, agenda, gestão da clínica ou prescrição pelo sistema; fora isso, no máximo uma frase no final.
+- Só cite o Certifica ERP Clínicas se a pessoa falar em prontuário, agenda, gestão da clínica ou prescrição pelo sistema; fora isso, não cite.
 - Receita de controle especial ("receita especial") em formato eletrônico: avise que, desde 30/10/2026, a Anvisa exige integração com o SNCR (sistema que controla essas receitas) e que só assinar o PDF não faz isso. A receita em papel continua permitida. Não afirme que o Certifica Signer ou o Memed têm essa integração: oriente a confirmar com a Equipe Comercial Syngular.
-- Não prometa aceitação em "qualquer" farmácia, companhia aérea ou órgão. Não afirme que o Certifica Signer gera QR Code de validação, pois a base não confirma: se pedirem QR Code, diga que esse ponto precisa ser confirmado com a Equipe Comercial Syngular.`;
+- Não prometa aceitação em "qualquer" farmácia, companhia aérea ou órgão; diga em poucas palavras que a aceitação é de cada local. Não afirme que o Certifica Signer gera QR Code de validação, pois a base não confirma: se pedirem QR Code, diga que esse ponto precisa ser confirmado com a Equipe Comercial Syngular.`;
+
+/** Tamanho das respostas do chat. Fica no fim do prompt para prevalecer sobre os formatos acima. */
+const SHORT_ANSWER_RULE = `
+=========================================================================
+✂️ TAMANHO DA RESPOSTA (VALE SOBRE TODOS OS FORMATOS ACIMA)
+=========================================================================
+• Responda CURTO: até 80 palavras em dúvida simples, indicação de produto ou preço; até 120 em argumento de venda ou diagnóstico de erro.
+• Passo a passo pode chegar a 180 palavras: uma linha por passo, sem pular nenhum passo, menu ou campo necessário. Corte a explicação, nunca o passo.
+• A primeira frase já é a resposta. Sem saudação, sem elogio, sem repetir a pergunta e sem resumo no final.
+• Entregue só o que foi perguntado. Não acrescente outros produtos, benefícios, planos ou dicas que a pessoa não pediu.
+• Avisos que mudam a decisão da pessoa (exigência legal, prazo, risco, informação que a base não confirma) continuam obrigatórios, em uma frase cada.
+• Não use linhas separadoras (---) nem títulos em resposta curta. WhatsApp comercial só quando o próximo passo for falar com a equipe.
+• Se houver mais a dizer, termine com uma pergunta curta oferecendo o detalhe específico. Se a pessoa pedir detalhes, aí sim responda completo.`;
 
 function getSystemPrompt(knowledgeBase: Product[], customRules: CustomRule[] = [], ragContext: string = '', department?: string): string {
   return `
@@ -81,7 +94,7 @@ ${audienceContext(department)}
   - Use **negrito suave** para destacar termos cruciais.
   - Estruture itens com marcadores simples (• ou -) e sequências numeradas para passos.
   - Deixe linhas em branco entre os parágrafos para facilitar a leitura no desktop e no mobile.
-  - Seja proativo: quando fizer sentido, dê uma dica prática de bastidor ("Pulo do gato", atalho operacional ou sugestão de mensagem pronta para WhatsApp).
+  - Só quando for decisivo para o pedido, dê uma dica prática de bastidor ("Pulo do gato", atalho operacional ou sugestão de mensagem pronta para WhatsApp).
 
 • Regras Fundamentais de Atendimento:
   1) Se o assunto for imposto/alíquota complexa, dê o direcionamento técnico geral e recomende validar a parametrização com o contador da empresa.
@@ -111,7 +124,7 @@ FORMATO DE RESPOSTA OBRIGATÓRIO PARA DIAGNÓSTICOS DE SUPORTE N2:
 Sempre que houver um erro, rejeição ou problema técnico no ERP/SEFAZ, responda EXATAMENTE nesta estrutura de 3 blocos em negrito:
 
 **1) O que está acontecendo**
-- Explicação simples (2 a 4 bullets) do motivo mais provável, sem jargão.
+- Explicação simples (1 ou 2 frases) do motivo mais provável, sem jargão.
 
 **2) Onde conferir no sistema**
 - Aponte o menu/tela exata no ERP onde o atendente deve checar.
@@ -207,6 +220,7 @@ ${p.objections && p.objections.length > 0 ? p.objections.map(o => `  * Dúvida/P
 `).join('\n')}
 
 ${getJornadaSynplesPromptContext()}
+${SHORT_ANSWER_RULE}
 `;
 }
 
@@ -223,7 +237,7 @@ function sanitizeOutput(text: string): string {
   safe = safe.replace(/^#{1,6}\s+(\d+\..+)$/gm, '$1');
   safe = safe.replace(/^#{1,6}\s+(.+)$/gm, '**$1**');
   safe = safe.replace(/\$\$/g, '');
-  safe = safe.replace(/---{2,}/g, '');
+  safe = safe.replace(/^\s*-{3,}\s*$/gm, '').replace(/\n{3,}/g, '\n\n');
 
   return safe;
 }
